@@ -36,7 +36,7 @@
 
 SRCDIR = .
 BUILD_DIR = .
-EFI_TARGET = bootx64.efi
+EFI_TARGET = MDOSBOOT.EFI
 
 VPATH = $(SRCDIR)
 
@@ -101,12 +101,12 @@ clean:
 
 .PHONY: install
 
-$(EFI_TARGET): $(EFI_TARGET:.efi=.so)
+$(EFI_TARGET): $(EFI_TARGET:.EFI=.so)
 	$(OBJCOPY) -j .text -j .sdata -j .data -j .dynamic -j .rodata \
 		-j .rel -j .rela -j .rel.* -j .rela.* -j .rel* -j .rela* \
 		-j .areloc -j .reloc $(FORMAT) $< $@
 
-$(EFI_TARGET:.efi=.so): $(OBJS)
+$(EFI_TARGET:.EFI=.so): $(OBJS)
 	$(LD) $(LDFLAGS) -o $@ $^ $(LOADLIBES)
 
 include $(GNU_EFI)/Make.rules
