@@ -1,3 +1,7 @@
-SRC := $(patsubst $(CURDIR)/%,%,$(patsubst %/,%,$(dir $(lastword $(MAKEFILE_LIST)))))
+OBJTYPE := arch-entry
+$(OBJTYPE)-SRC := $(patsubst $(CURDIR)/%,%,$(patsubst %/,%,$(dir $(lastword $(MAKEFILE_LIST)))))
 
--include $(SRC)/boot/config.mk
+$(OBJTYPE)-objs := entry.o start.o
+
+$(OBJTYPE)-objs := $(addprefix $($(OBJTYPE)-SRC)/,$($(OBJTYPE)-objs))
+obj-y += $($(OBJTYPE)-objs)
