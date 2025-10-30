@@ -1,14 +1,14 @@
 #ifndef MDOS_BOOT_INFO_H
 #define MDOS_BOOT_INFO_H
 
-#include <stdint.h>
+#include <mdos/types.h>
 
 #define BI_ASSERT_ABI_CONSISTENT(s) _Static_assert(_Alignof(s) == 8, #s " alignment is not 8 bytes.")
 
 #define BI_MAGIC 0x4D444249UL
 
-typedef uint64_t bi_physaddress_t;
-typedef uint64_t bi_virtaddress_t;
+typedef __u64 bi_physaddress_t;
+typedef __u64 bi_virtaddress_t;
 
 typedef enum {
   BI_STRUCTURE_TYPE_BOOT_INFO,
@@ -48,18 +48,18 @@ typedef enum {
 
 typedef struct bi_memdesc {
   bi_physaddress_t base;/// base physical address of the region
-  uint64_t pageCount;   /// number of 4 KiB pages occupied by the region
-  uint32_t type;        /// bi_memtype of the memory region
-  uint32_t flags;       /// bi_memflags of the memory region
+  __u64 pageCount;      /// number of 4 KiB pages occupied by the region
+  __u32 type;           /// bi_memtype of the memory region
+  __u32 flags;          /// bi_memflags of the memory region
 } bi_memdesc_t;
 BI_ASSERT_ABI_CONSISTENT(bi_memdesc_t);
 
 typedef struct bi_memmap {
-  uint32_t version;             /// version of this structure
-  uint32_t _pad0;               /// padding
-  uint64_t bufferSize;          /// size of the pDescriptors buffer in bytes
-  uint64_t descriptorSize;      /// size of one descriptor in the descriptor array in bytes
-  uint64_t descriptorCount;     /// number of descriptors in the descriptor array
+  __u32 version;                /// version of this structure
+  __u32 _pad0;                  /// padding
+  __u64 bufferSize;             /// size of the pDescriptors buffer in bytes
+  __u64 descriptorSize;         /// size of one descriptor in the descriptor array in bytes
+  __u64 descriptorCount;        /// number of descriptors in the descriptor array
   bi_physaddress_t pDescriptors;/// physical address of a bi_memdesc_t array
 } bi_memmap_t;
 BI_ASSERT_ABI_CONSISTENT(bi_memmap_t);
@@ -67,27 +67,27 @@ BI_ASSERT_ABI_CONSISTENT(bi_memmap_t);
 typedef struct bi_kernelmapdesc {
   bi_physaddress_t paddr;/// physical address the kernel section was loaded into
   bi_virtaddress_t vaddr;/// virtual address the kernel section is mapped to
-  uint64_t pageCount;    /// number of 4 KiB pages the kernel section occupies
-  uint32_t flags;        /// bi_memflags of the kernel section
-  uint32_t _pad0;        ///padding
+  __u64 pageCount;       /// number of 4 KiB pages the kernel section occupies
+  __u32 flags;           /// bi_memflags of the kernel section
+  __u32 _pad0;           ///padding
 } bi_kernelmapdesc_t;
 BI_ASSERT_ABI_CONSISTENT(bi_kernelmapdesc_t);
 
 typedef struct bi_kernelmap {
-  uint32_t version;             /// version of this structure
-  uint32_t _pad0;               /// padding
-  uint64_t descriptorSize;      /// size of one descriptor in the descriptor array in bytes
-  uint64_t descriptorCount;     /// number of kernel section descriptors in the descriptor array
+  __u32 version;                /// version of this structure
+  __u32 _pad0;                  /// padding
+  __u64 descriptorSize;         /// size of one descriptor in the descriptor array in bytes
+  __u64 descriptorCount;        /// number of kernel section descriptors in the descriptor array
   bi_physaddress_t pDescriptors;/// physical address of a bi_kernelmapdesc_t array
 } bi_kernelmap_t;
 BI_ASSERT_ABI_CONSISTENT(bi_kernelmap_t);
 
 typedef struct bi_bootinfo {
-  uint32_t magic;             /// must be BI_MAGIC (0x4D444249ULL)
-  uint32_t structureType;     /// must be BI_STRUCTURE_TYPE_BOOT_INFO
-  uint32_t version;           /// version of this structure. Does not apply to following strucures
-  uint32_t flags;             /// additional boot information flags
-  uint64_t selfSize;          /// size of this structure
+  __u32 magic;                /// must be BI_MAGIC (0x4D444249ULL)
+  __u32 structureType;        /// must be BI_STRUCTURE_TYPE_BOOT_INFO
+  __u32 version;              /// version of this structure. Does not apply to following strucures
+  __u32 flags;                /// additional boot information flags
+  __u64 selfSize;             /// size of this structure
   bi_physaddress_t pMemMap;   /// physical address of bi_memmap_t
   bi_physaddress_t pKernelMap;/// physical address of bi_kernelmap_t
   bi_physaddress_t pNext;     /// physical address of the next boot info structure
