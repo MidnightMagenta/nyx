@@ -34,3 +34,5 @@ syscall_exit:
     swapgs
     lfence
     sysretq
+
+// TODO: sysretl for compatibility mode return if 8(%rsp) == USER_CODE32_SEGMENT
