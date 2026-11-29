@@ -1,10 +1,17 @@
-#include <sys/errno.h>
 #include <sys/exec.h>
-#include <sys/uapi/nyx/elf.h>
+#include <sys/proc.h>
+#include <sys/tls.h>
 
-int __arch_exec_elf_verify_ident(const unsigned char *ident) {
-    if (ident[EI_CLASS] != ELFCLASS64) { return -ENOEXEC; }
-    if (ident[EI_DATA] != ELFDATA2LSB) { return -ENOEXEC; }
+#include <asi/gdt.h>
 
-    return 0;
+void arch_exec_commit(struct exec_ctx *ctx, struct thread *t) {
+    struct trap_frame *tf = (struct trap_frame *) ((char *) t->t_kstack + PAGE_SIZE) - 1;
+
+    tf->frame.rip    = ctx->ex_entry;
+    tf->frame.rsp    = ctx->ex_stack;
+    tf->frame.cs     = USER_CODE64_SEGMENT;
+    tf->frame.ss     = USER_DATA_SEGMENT;
+    tf->frame.rflags = 0x202;
+
+    arch_reset_tls();
 }
