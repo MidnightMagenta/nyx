@@ -31,7 +31,7 @@ struct mmap_entry {
 } __packed;
 
 struct mmap_map {
-    u64               nr_entries;
+    _Alignas(_Alignof(u64)) u64 nr_entries;
     struct mmap_entry map[MMAP_MAX_ENTRIES];
 } __packed;
 
