@@ -101,6 +101,24 @@ struct filedesc *fdshare(struct filedesc *src) {
     return src;
 }
 
+void fdexec(struct process *p) {
+    struct filedesc *fdp = p->p_fd;
+
+    spin_lock(&fdp->fd_lock);
+    for (int i = 0; i < fdp->fd_nfiles; i++) {
+        struct fdentry *fe = &fdp->fd_files[i];
+        struct file    *fp;
+
+        if (!fe->fe_file || (fe->fe_flags & FD_CLOEXEC)) { continue; }
+
+        fp           = fe->fe_file;
+        fe->fe_file  = NULL;
+        fe->fe_flags = 0;
+        fput(fp);
+    }
+    spin_unlock(&fdp->fd_lock);
+}
+
 void fdfree(struct process *p) {
     struct filedesc *fdp = p->p_fd;
 
@@ -187,8 +205,9 @@ int fd_close(struct process *p, int fd) {
 
     spin_lock(&fdp->fd_lock);
     if (fd >= 0 && fd < fdp->fd_nfiles) {
-        fp                        = fdp->fd_files[fd].fe_file;
-        fdp->fd_files[fd].fe_file = NULL;
+        fp                         = fdp->fd_files[fd].fe_file;
+        fdp->fd_files[fd].fe_file  = NULL;
+        fdp->fd_files[fd].fe_flags = 0;
     }
     spin_unlock(&fdp->fd_lock);
 
