@@ -113,6 +113,19 @@ void __init start_kernel() {
 
 void __init init_proc(void *arg) {
     (void) arg;
-    do_exec("/sbin/init", NULL, NULL);
+    static const char *init_argv[] = {
+            "first arg",
+            "second arg",
+            "third arg",
+            NULL,
+    };
+    static const char *init_envp[] = {
+            "FUN=yay",
+            "SAD=aww",
+            NULL,
+    };
+
+    kern_execve("/sbin/init", (const char **) init_argv, (const char **) init_envp);
+    hcf();
     return;
 }

@@ -23,6 +23,7 @@ local c_srcs = mbl.files({
 	"timer.c",
 	"traps.c",
 	"tss.c",
+	"tls.c",
 })
 local asm_srcs = mbl.files({
 	"copy_user.S",
