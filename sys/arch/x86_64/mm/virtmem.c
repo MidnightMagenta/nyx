@@ -326,7 +326,7 @@ static inline int walk(pgd_t *pgd, virt_addr_t va, struct pt_walk_entry *path, i
     __unreachable;
 }
 
-static void prune_empty_tables(struct pt_walk_entry *path, int depth) {
+static void prune_empty_tables(struct pt_walk_entry *path, int depth, virt_addr_t va) {
     for (int i = depth - 1; i > 0; i--) {
         pgd_t *pt = path[i].table;
 
@@ -335,8 +335,10 @@ static void prune_empty_tables(struct pt_walk_entry *path, int depth) {
         pgd_t       *parent     = path[i - 1].table;
         unsigned int parent_idx = path[i - 1].idx;
 
-        vm_free_page_table(pt);
         parent[parent_idx] = 0;
+        barrier();
+        invlpg(va);
+        vm_free_page_table(pt);
         dec_pgtable_refcount(parent);
     }
 }
@@ -392,7 +394,7 @@ int vm_map_page(pgd_t *pgd, phys_addr_t pa, virt_addr_t va, unsigned long prot, 
 
         table = get_pgtable(table, idx, true, gfp_flags);
         if (!table) {
-            prune_empty_tables(path, depth);
+            prune_empty_tables(path, depth, va);
             return -ENOMEM;
         }
     }
@@ -451,7 +453,7 @@ int vm_unmap_page(pgd_t *pgd, virt_addr_t va, vm_sizeclass_t *sc) {
     leaf.table[leaf.idx] = 0;
     invlpg(va);
     dec_pgtable_refcount(leaf.table);
-    prune_empty_tables(path, depth);
+    prune_empty_tables(path, depth, va);
 
     return 0;
 }
