@@ -434,6 +434,7 @@ int vm_remap_page(pgd_t *pgd, phys_addr_t pa, virt_addr_t va, unsigned long prot
 
 int vm_unmap_page(pgd_t *pgd, virt_addr_t va, vm_sizeclass_t *sc) {
     struct pt_walk_entry path[MAX_PT_DEPTH];
+    struct pt_walk_entry leaf;
     int                  depth;
     int                  res;
 
@@ -446,7 +447,7 @@ int vm_unmap_page(pgd_t *pgd, virt_addr_t va, vm_sizeclass_t *sc) {
 
     if ((res = walk(pgd, va, path, &depth, sc))) { return res; }
 
-    struct pt_walk_entry leaf = path[depth - 1];
+    leaf = path[depth - 1];
 
     pr_debug(virtmem_log, "    found entry at index %d in table at depth %d at %#p\n", leaf.idx, depth, leaf.table);
     pr_debug(virtmem_log, "    value of entry: %#lx\n", leaf.table[leaf.idx]);
@@ -570,7 +571,11 @@ int vm_split(pgd_t *pgd, virt_addr_t va, int gfp_flags) {
     child_bytes = vm_sc_bytes(child_sc);
     base_pa     = __PAGE_ADDR(orig);
 
-    pr_debug(virtmem_log, "    old pa was %#lx for %ld bytes. Splitting to %ld bytes\n", orig, sc, child_sc);
+    pr_debug(virtmem_log,
+             "    pa was %#lx for %ld bytes. Splitting to %ld bytes\n",
+             orig,
+             vm_sc_bytes(sc),
+             vm_sc_bytes(child_sc));
 
     child_flags = orig & ~(__PAGE_ADDR_MASK | __PG_PDE_PAGE_SIZE);
     if (child_sc != VM_SC_4K) { child_flags |= __PG_PDE_PAGE_SIZE; }
