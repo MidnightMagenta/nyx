@@ -424,6 +424,7 @@ int vm_remap_page(pgd_t *pgd, phys_addr_t pa, virt_addr_t va, unsigned long prot
     pr_debug(virtmem_log, "    value of entry: %#lx\n", leaf.table[leaf.idx]);
 
     if (pa & (vm_sc_bytes(sc) - 1)) { return -EINVAL; }
+    if (va & (vm_sc_bytes(sc) - 1)) { return -EINVAL; }
 
     leaf.table[leaf.idx] = (pa & __PAGE_ADDR_MASK) | get_pte_flags(prot) | (sc != VM_SC_4K ? __PG_PDE_PAGE_SIZE : 0);
     invlpg(va);
