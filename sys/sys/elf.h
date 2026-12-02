@@ -1,4 +1,5 @@
 #include <asi/elf.h>
+#include <sys/string.h>
 #include <sys/uapi/nyx/elf.h>
 
 #if ELFCLASS == ELFCLASS64
@@ -22,3 +23,7 @@
 #define Elf_Word   Elf32_Word
 
 #endif
+
+static inline int elf_verify_mag(elfhdr *ehdr) {
+    return memcmp(ehdr->e_ident, ELFMAG, SELFMAG) == 0;
+}
