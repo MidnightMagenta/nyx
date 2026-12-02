@@ -3,7 +3,8 @@
 
 #include <sys/uapi/nyx/elf.h>
 
-#define ELFCLASS ELFCLASS64
-#define ELFDATA  ELFDATA2LSB
+#define ELFCLASS   ELFCLASS64
+#define ELFDATA    ELFDATA2LSB
+#define ELFMACHINE EM_AMD64
 
 #endif

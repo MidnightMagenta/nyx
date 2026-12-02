@@ -3,11 +3,9 @@
 
 #include <uapi/asi/posix_types.h>
 
-typedef unsigned int  __kernel_mode_t;
-typedef unsigned long __kernel_dev_t;
-typedef unsigned long __kernel_ino_t;
-typedef unsigned long __kernel_nlink_t;
-
-#define PID_MAX 32768
+typedef unsigned int  mode_t;
+typedef unsigned long dev_t;
+typedef unsigned long ino_t;
+typedef unsigned long nlink_t;
 
 #endif

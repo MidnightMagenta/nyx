@@ -104,7 +104,7 @@ void  put_tid(pid_t tid);
 #define EXIT_NORMAL (1 << 0)
 #define EXIT_THREAD (1 << 1)
 
-#define WAIT_NOHANG __KERNEL_NOHANG
+#define WAIT_NOHANG NOHANG
 
 int  do_fork(struct thread  *curp,
              int             flags,
