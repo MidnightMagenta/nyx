@@ -15,6 +15,8 @@ struct range {
     virt_addr_t start, end;
 };
 
+extern struct process proc0_proc;
+
 static void check_map(struct test_state *state, struct vmspace *vs, const struct range *want, size_t n) {
     struct vm_map_entry *e;
     size_t               i = 0;
@@ -49,7 +51,7 @@ static struct vm_map_entry *entry_at(struct vmspace *vs, virt_addr_t va) {
 }
 
 KERNEL_TEST(vmspace_new_put) {
-    struct vmspace *vs           = vmspace_new(NULL);
+    struct vmspace *vs           = vmspace_new(&proc0_proc);
     size_t          user_entries = 0, kernel_entries = 0;
 
     ASSERT_NOT_NULL(vs);
@@ -70,7 +72,7 @@ KERNEL_TEST(vmspace_new_put) {
 }
 
 KERNEL_TEST(vmspace_share) {
-    struct vmspace *vs = vmspace_new(NULL);
+    struct vmspace *vs = vmspace_new(&proc0_proc);
     struct process  p;
 
     ASSERT_NOT_NULL(vs);
@@ -83,25 +85,54 @@ KERNEL_TEST(vmspace_share) {
     vmspace_put(vs);
 }
 
+KERNEL_TEST(vmspace_invariants) {
+    struct vmspace      *vs = vmspace_new(&proc0_proc);
+    struct vm_map_entry *e, *prev = NULL;
+
+    EXPECT_OK(vms_mmap(vs, 0, PAGE_SIZE, RW, ANON, NULL, 0, NULL));
+    EXPECT_OK(vms_mmap(vs, 0, PAGE_SIZE, RW, ANON, NULL, 0, NULL));
+    EXPECT_OK(vms_mmap(vs, 0, PAGE_SIZE, RW, ANON, NULL, 0, NULL));
+    EXPECT_OK(vms_mmap(vs, 0, PAGE_SIZE, RW, ANON, NULL, 0, NULL));
+
+    list_for_each_entry(e, &vs->v_vmmap, vm_list) {
+        EXPECT_NOT_NULL(e->vm_vmspace);
+        EXPECT_EQ(e->vm_vmspace, vs);
+        EXPECT_NULL(e->vm_file);
+        EXPECT_EQ(e->vm_prot, RW);
+        EXPECT_TRUE(e->vm_flags & ANON);
+
+        if (prev && e->vm_start < prev->vm_end) {
+            ADD_FAILURE("entry [%#lx, %#lx] overlaps entry [%#lx, %#lx]",
+                        e->vm_start,
+                        e->vm_end,
+                        prev->vm_start,
+                        prev->vm_end);
+        }
+        prev = e;
+    }
+
+    vmspace_put(vs);
+}
+
 KERNEL_TEST(vmspace_mmap_anon) {
-    struct vmspace      *vs = vmspace_new(NULL);
+    struct vmspace      *vs = vmspace_new(&proc0_proc);
     struct vm_map_entry *e;
     virt_addr_t          a = 0, b = 0, c = 0;
 
     ASSERT_NOT_NULL(vs);
 
     EXPECT_OK(vms_mmap(vs, 0, 3 * PAGE_SIZE, RW, ANON, NULL, 0, &a));
-    EXPECT_EQ(a, ARCH_USER_START);
-    EXPECT_OK(vms_mmap(vs, 0, 5000, PROT_READ, ANON, NULL, 0, &b));
-    EXPECT_EQ(b, ARCH_USER_START + 3 * PAGE_SIZE);
+    EXPECT_EQ(a, vs->v_mmap_base - 3 * PAGE_SIZE);
+    EXPECT_OK(vms_mmap(vs, 0, 2 * PAGE_SIZE, PROT_READ, ANON, NULL, 0, &b));
+    EXPECT_EQ(b, vs->v_mmap_base - 5 * PAGE_SIZE);
 
     EXPECT_OK(vms_mmap(vs, 0x100000, PAGE_SIZE, RW, ANON, NULL, 0, &c));
     EXPECT_EQ(c, 0x100000);
 
     const struct range want[] = {
-            {a, a + 3 * PAGE_SIZE},
-            {b, b + 2 * PAGE_SIZE},
             {0x100000, 0x101000},
+            {b, b + 2 * PAGE_SIZE},
+            {a, a + 3 * PAGE_SIZE},
     };
     check_map(state, vs, want, ARRAY_SIZE(want));
 
@@ -115,7 +146,7 @@ KERNEL_TEST(vmspace_mmap_anon) {
 }
 
 KERNEL_TEST(vmspace_mmap_invalid) {
-    struct vmspace *vs = vmspace_new(NULL);
+    struct vmspace *vs = vmspace_new(&proc0_proc);
     virt_addr_t     a;
 
     ASSERT_NOT_NULL(vs);
@@ -130,7 +161,7 @@ KERNEL_TEST(vmspace_mmap_invalid) {
 }
 
 KERNEL_TEST(vmspace_mmap_hint_taken) {
-    struct vmspace *vs = vmspace_new(NULL);
+    struct vmspace *vs = vmspace_new(&proc0_proc);
     virt_addr_t     a, b, c;
 
     ASSERT_NOT_NULL(vs);
@@ -139,15 +170,15 @@ KERNEL_TEST(vmspace_mmap_hint_taken) {
     EXPECT_EQ(a, 0x200000);
 
     EXPECT_OK(vms_mmap(vs, 0x201000, PAGE_SIZE, RW, ANON, NULL, 0, &b));
-    EXPECT_EQ(b, 0x204000);
+    EXPECT_EQ(b, 0x1FF000);
 
     EXPECT_OK(vms_mmap(vs, 0, PAGE_SIZE, RW, ANON, NULL, 0, &c));
-    EXPECT_EQ(c, ARCH_USER_START);
+    EXPECT_EQ(c, vs->v_mmap_base - PAGE_SIZE);
 
     const struct range want[] = {
-            {ARCH_USER_START, ARCH_USER_START + PAGE_SIZE},
+            {0x1FF000, 0x200000},
             {0x200000, 0x204000},
-            {0x204000, 0x205000},
+            {vs->v_mmap_base - PAGE_SIZE, vs->v_mmap_base},
     };
     check_map(state, vs, want, ARRAY_SIZE(want));
 
@@ -155,7 +186,7 @@ KERNEL_TEST(vmspace_mmap_hint_taken) {
 }
 
 KERNEL_TEST(vmspace_mmap_fixed_replace) {
-    struct vmspace      *vs = vmspace_new(NULL);
+    struct vmspace      *vs = vmspace_new(&proc0_proc);
     struct vm_map_entry *e;
     virt_addr_t          a;
 
@@ -194,7 +225,7 @@ KERNEL_TEST(vmspace_mmap_fixed_replace) {
 }
 
 KERNEL_TEST(vmspace_munmap) {
-    struct vmspace *vs = vmspace_new(NULL);
+    struct vmspace *vs = vmspace_new(&proc0_proc);
     virt_addr_t     a;
 
     ASSERT_NOT_NULL(vs);
@@ -223,7 +254,7 @@ KERNEL_TEST(vmspace_munmap) {
 }
 
 KERNEL_TEST(vmspace_fork) {
-    struct vmspace *vs = vmspace_new(NULL);
+    struct vmspace *vs = vmspace_new(&proc0_proc);
     struct vmspace *child;
     struct process  p;
     virt_addr_t     a;

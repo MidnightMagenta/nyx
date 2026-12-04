@@ -88,7 +88,7 @@ struct page {
 
 struct vm_map_entry {
     virt_addr_t vm_start;
-    size_t      vm_end;
+    virt_addr_t vm_end;
     int         vm_prot;
     int         vm_flags;
 
@@ -101,6 +101,8 @@ struct vm_map_entry {
 
 struct vmspace {
     pgd_t *v_pgd;
+
+    virt_addr_t v_mmap_base;
 
     // TODO: implement brk
     // virt_addr_t          v_initial_brk;

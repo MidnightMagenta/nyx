@@ -143,10 +143,14 @@ struct vmspace *vmspace_share(struct process *parent) {
 }
 
 struct vmspace *vmspace_new(struct process *parent) {
-    struct vmspace *newvm = kmem_cache_alloc(vmspace_cache, M_SLEEPOK);
+    struct vmspace *newvm;
+
+    BUG_ON(!parent);
+
+    newvm = kmem_cache_alloc(vmspace_cache, M_SLEEPOK);
     if (!newvm) { return NULL; }
 
-    (void) parent;
+    newvm->v_mmap_base = parent->p_mm->v_mmap_base;
 
     refcount_init(&newvm->v_refcount, 1);
     list_init(&newvm->v_vmmap);
@@ -187,23 +191,51 @@ void vmspace_put(struct vmspace *vm) {
 
 static inline virt_addr_t find_free_range(struct vmspace *vs, virt_addr_t hint, size_t len) {
     struct vm_map_entry *vme;
-    virt_addr_t          cursor = hint ? PG_ALIGN_DN(hint) : ARCH_USER_START;
-    if (cursor < ARCH_USER_START) { cursor = ARCH_USER_START; }
+    virt_addr_t          end;
 
-    list_for_each_entry(vme, &vs->v_vmmap, vm_list) {
-        if (vme->vm_end <= cursor) { continue; }
-        if (vme->vm_start >= cursor + len) { break; }
-
-        cursor = vme->vm_end;
+    if (hint) {
+        end = PG_ALIGN_DN(hint) + len;
+        if (end < len || end > vs->v_mmap_base) { end = vs->v_mmap_base; }
+    } else {
+        end = vs->v_mmap_base;
     }
 
-    if (cursor + len <= ARCH_USER_END) { return cursor; }
+    if (end < ARCH_USER_START + len) { goto fail; }
 
+    list_for_each_entry_reverse(vme, &vs->v_vmmap, vm_list) {
+        if (vme->vm_start >= end) { continue; }
+        if (vme->vm_end <= end - len) { continue; }
+
+        end = vme->vm_start;
+        if (end < ARCH_USER_START + len) { goto fail; }
+    }
+
+    return end - len;
+
+fail:
     if (hint) { return find_free_range(vs, 0, len); }
-
     return 0;
 }
 
+// static inline virt_addr_t find_free_range(struct vmspace *vs, virt_addr_t hint, size_t len) {
+//     struct vm_map_entry *vme;
+//     virt_addr_t          cursor = hint ? PG_ALIGN_DN(hint) : ARCH_USER_START;
+//     if (cursor < ARCH_USER_START) { cursor = ARCH_USER_START; }
+//
+//     list_for_each_entry(vme, &vs->v_vmmap, vm_list) {
+//         if (vme->vm_end <= cursor) { continue; }
+//         if (vme->vm_start >= cursor + len) { break; }
+//
+//         cursor = vme->vm_end;
+//     }
+//
+//     if (cursor + len <= ARCH_USER_END) { return cursor; }
+//
+//     if (hint) { return find_free_range(vs, 0, len); }
+//
+//     return 0;
+// }
+//
 static inline int clear_range(struct vmspace *vs, virt_addr_t addr, size_t len) {
     virt_addr_t          end = addr + len;
     struct vm_map_entry *e, *tmp;
