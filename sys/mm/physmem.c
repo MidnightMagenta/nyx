@@ -1,11 +1,11 @@
+#include <sys/kernel.h>
+#include <sys/linkage.h>
+#include <sys/list.h>
 #include <sys/mm/address.h>
 #include <sys/mm/memory.h>
 #include <sys/mm/mm_types.h>
 #include <sys/mm/mmzone.h>
 #include <sys/mm/physmem.h>
-#include <sys/kernel.h>
-#include <sys/linkage.h>
-#include <sys/list.h>
 #include <sys/string.h>
 #include <sys/types.h>
 
@@ -157,7 +157,7 @@ phys_addr_t __pm_get_free_pages(int gfp_mask, unsigned long order) {
 }
 
 void __pm_add_free_page(struct page *page, unsigned long order) {
-#ifdef __DEBUG
+#ifdef CONFIG_DEBUG
     bool page_real = false;
     for (int i = 0; i < MAX_NR_ZONES; ++i) {
         if (page >= pgdata->zones[i].zone_mem_map &&

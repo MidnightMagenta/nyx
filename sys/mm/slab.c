@@ -180,7 +180,7 @@ static void cache_init_objs(struct kmem_cache_s *cache, struct kmem_slab_s *slab
     for (i = 0; i < cache->nr_objs; i++) {
         void *objp = slab_idx_to_obj(cache, slab, i);
 
-#ifdef __DEBUG
+#ifdef CONFIG_DEBUG
         memset(objp, SLAB_MAGIC, slab_buffer_size(cache));
 #endif
         if (cache->ctor) { cache->ctor(objp); }

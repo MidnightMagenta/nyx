@@ -1,7 +1,3 @@
-#include <sys/mm/memblock.h>
-#include <sys/mm/memory.h>
-#include <sys/mm/mm_types.h>
-#include <sys/mm/mmzone.h>
 #include <sys/align.h>
 #include <sys/kernel.h>
 #include <sys/limits.h>
@@ -9,6 +5,10 @@
 #include <sys/list.h>
 #include <sys/mem_units.h>
 #include <sys/minmax.h>
+#include <sys/mm/memblock.h>
+#include <sys/mm/memory.h>
+#include <sys/mm/mm_types.h>
+#include <sys/mm/mmzone.h>
 #include <sys/string.h>
 #include <sys/types.h>
 
@@ -31,7 +31,7 @@ struct {
         [ZONE_NORMAL] = {4 * GiB, PHYS_ADDR_MAX, "NORMAL"},
 };
 
-#ifdef __DEBUG
+#ifdef CONFIG_DEBUG
 static void print_zones() {
     for (size_t i = 0; i < MAX_NR_ZONES; ++i) {
         pr_debug(memory_log,
@@ -166,7 +166,5 @@ void __init arch_init_memory() {
     init_zones();
     init_pgdata();
 
-#ifdef __DEBUG
     print_zones();
-#endif
 }

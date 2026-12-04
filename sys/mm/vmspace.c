@@ -76,7 +76,7 @@ static inline int vm_map_insert(struct vmspace *vs,
 }
 
 static inline void vm_map_remove(struct vmspace *vs, struct vm_map_entry *e) {
-#ifdef __DEBUG
+#ifdef CONFIG_DEBUG
     struct vm_map_entry *ent;
     bool                 is_valid = false;
     list_for_each_entry(ent, &vs->v_vmmap, vm_list) {

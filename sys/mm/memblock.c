@@ -1,12 +1,12 @@
+#include <sys/align.h>
+#include <sys/errno.h>
+#include <sys/kernel.h>
+#include <sys/linkage.h>
 #include <sys/mm/address.h>
 #include <sys/mm/memblock.h>
 #include <sys/mm/mm_types.h>
 #include <sys/mm/mmzone.h>
 #include <sys/mm/physmem.h>
-#include <sys/align.h>
-#include <sys/errno.h>
-#include <sys/kernel.h>
-#include <sys/linkage.h>
 #include <sys/stddef.h>
 #include <sys/string.h>
 #include <sys/types.h>
@@ -328,7 +328,7 @@ void __init memblock_free_all() {
     memblock.memory.total_size = 0;
 }
 
-#ifdef __DEBUG
+#ifdef CONFIG_DEBUG
 void memblock_print_regions() {
     size_t                        i;
     const struct memblock_region *r;
