@@ -190,6 +190,18 @@ void vmspace_put(struct vmspace *vm) {
     kmem_cache_free(vmspace_cache, vm);
 }
 
+static inline bool is_range_free(struct vmspace *vs, virt_addr_t addr, size_t len) {
+    struct vm_map_entry *vme;
+    virt_addr_t          end = addr + len;
+
+    list_for_each_entry(vme, &vs->v_vmmap, vm_list) {
+        if (vme->vm_end <= addr) { continue; }
+        return vme->vm_start >= end;
+    }
+
+    return true;
+}
+
 static inline virt_addr_t find_free_range(struct vmspace *vs, virt_addr_t hint, size_t len) {
     struct vm_map_entry *vme;
     virt_addr_t          end;
@@ -268,8 +280,16 @@ int vms_mmap(struct vmspace *vs,
     addr = PG_ALIGN_DN(addr);
     len  = PG_ALIGN_UP(len);
 
+    flags |= flags & MAP_FIXED_NOREPLACE ? MAP_FIXED : 0;
+
     if (flags & MAP_FIXED) {
-        if ((res = clear_range(vs, addr, len))) { return res; }
+        if (addr >= ARCH_USER_END || len > ARCH_USER_END - addr) { return -ENOMEM; }
+
+        if (flags & MAP_FIXED_NOREPLACE) {
+            if (!is_range_free(vs, addr, len)) { return -EEXIST; }
+        } else {
+            if ((res = clear_range(vs, addr, len))) { return res; }
+        }
     } else {
         addr = find_free_range(vs, addr, len);
         if (!addr) { return -ENOMEM; }
