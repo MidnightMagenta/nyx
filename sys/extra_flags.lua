@@ -5,9 +5,6 @@ local extra_flags = {
 	["CONFIG_DEBUG$cflags"] = {
 		"-g",
 	},
-	["CONFIG_DEBUG$cppflags"] = {
-		"-D__DEBUG",
-	},
 
 	-- warnings
 	["CONFIG_WARNINGS_AS_ERRORS$cflags"] = {

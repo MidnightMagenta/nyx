@@ -36,7 +36,7 @@ phys_addr_t memblock_aligned_alloc(size_t size, size_t alignment);
 void        memblock_free(phys_addr_t addr, u64 size);
 void        memblock_free_all();
 
-#ifdef __DEBUG
+#ifdef CONFIG_DEBUG
 void memblock_print_regions();
 #else
 #define memblock_print_regions() /* void */
