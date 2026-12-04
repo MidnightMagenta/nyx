@@ -20,8 +20,8 @@ typedef __u32 flags_t;
 typedef __u64 __phys_addr_t;
 typedef __u64 __virt_addr_t;
 typedef __u64 __uintptr_t;
-typedef __u64 register_t;
-typedef __u64 flags_t;
+typedef __u64 __register_t;
+typedef __u64 __flags_t;
 #endif
 
 #endif
