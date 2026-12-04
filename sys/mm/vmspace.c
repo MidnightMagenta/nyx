@@ -61,12 +61,13 @@ static inline int vm_map_insert(struct vmspace *vs,
     struct vm_map_entry *vme = kmem_cache_alloc(vmmap_cache, M_SLEEPOK);
     if (!vme) { return -ENOMEM; }
 
-    vme->vm_start = addr;
-    vme->vm_end   = addr + len;
-    vme->vm_prot  = prot;
-    vme->vm_flags = flags;
-    vme->vm_file  = fp;
-    vme->vm_foff  = foff;
+    vme->vm_start   = addr;
+    vme->vm_end     = addr + len;
+    vme->vm_prot    = prot;
+    vme->vm_flags   = flags;
+    vme->vm_file    = fp;
+    vme->vm_foff    = foff;
+    vme->vm_vmspace = vs;
 
     list_init(&vme->vm_list);
     __vm_map_insert(vs, vme);
