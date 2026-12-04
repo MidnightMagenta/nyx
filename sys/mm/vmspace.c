@@ -104,16 +104,6 @@ static inline struct vm_map_entry *vm_map_clone_vme(struct vm_map_entry *e) {
     return new_vme;
 }
 
-struct vm_map_entry *find_vma(struct process *p, virt_addr_t va) {
-    struct vm_map_entry *vma;
-
-    list_for_each_entry(vma, &p->p_mm->v_vmmap, vm_list) {
-        if (vma->vm_start <= va && vma->vm_end > va) { return vma; }
-    }
-
-    return NULL;
-}
-
 struct vmspace *vmspace_fork(struct process *p) {
     struct vmspace      *newvm = vmspace_new(p);
     struct vm_map_entry *parent_vme, *new_vme;
@@ -124,6 +114,7 @@ struct vmspace *vmspace_fork(struct process *p) {
 
         new_vme = vm_map_clone_vme(parent_vme);
         if (!new_vme) { goto fail0; }
+        new_vme->vm_vmspace = newvm;
         __vm_map_insert(newvm, new_vme);
 
         res = vm_copy_cow(newvm->v_pgd, p->p_mm->v_pgd, new_vme->vm_start, new_vme->vm_end - new_vme->vm_start);
@@ -134,6 +125,16 @@ struct vmspace *vmspace_fork(struct process *p) {
 
 fail0:
     vmspace_put(newvm);
+    return NULL;
+}
+
+struct vm_map_entry *find_vma(struct process *p, virt_addr_t va) {
+    struct vm_map_entry *vma;
+
+    list_for_each_entry(vma, &p->p_mm->v_vmmap, vm_list) {
+        if (vma->vm_start <= va && vma->vm_end > va) { return vma; }
+    }
+
     return NULL;
 }
 
@@ -217,25 +218,6 @@ fail:
     return 0;
 }
 
-// static inline virt_addr_t find_free_range(struct vmspace *vs, virt_addr_t hint, size_t len) {
-//     struct vm_map_entry *vme;
-//     virt_addr_t          cursor = hint ? PG_ALIGN_DN(hint) : ARCH_USER_START;
-//     if (cursor < ARCH_USER_START) { cursor = ARCH_USER_START; }
-//
-//     list_for_each_entry(vme, &vs->v_vmmap, vm_list) {
-//         if (vme->vm_end <= cursor) { continue; }
-//         if (vme->vm_start >= cursor + len) { break; }
-//
-//         cursor = vme->vm_end;
-//     }
-//
-//     if (cursor + len <= ARCH_USER_END) { return cursor; }
-//
-//     if (hint) { return find_free_range(vs, 0, len); }
-//
-//     return 0;
-// }
-//
 static inline int clear_range(struct vmspace *vs, virt_addr_t addr, size_t len) {
     virt_addr_t          end = addr + len;
     struct vm_map_entry *e, *tmp;
