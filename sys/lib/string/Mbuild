@@ -6,6 +6,7 @@ local c_srcs = mbl.files({
 	"memcpy.c",
 	"memmove.c",
 	"memset.c",
+	"memchr.c",
 	"strchr.c",
 	"strcmp.c",
 	"strcpy.c",
