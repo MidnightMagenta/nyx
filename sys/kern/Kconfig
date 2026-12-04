@@ -39,4 +39,14 @@ config EXEC_LOG_LEVEL
 
 endmenu
 
+menu "Default limits"
+
+config RLIMIT_STACK_DEFAULT
+    int "rlimit stack default limit (KiB)"
+    default 8192
+    help
+        The default limit for RLIMIT_STACK in KiB
+
+endmenu
+
 endmenu
