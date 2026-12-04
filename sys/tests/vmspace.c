@@ -22,6 +22,7 @@ static void check_map(struct test_state *state, struct vmspace *vs, const struct
     size_t               i = 0;
 
     list_for_each_entry(e, &vs->v_vmmap, vm_list) {
+        EXPECT_EQ(e->vm_vmspace, vs);
         if (i >= n) {
             ADD_FAILURE("unexpected extra entry [%#lx, %#lx)", e->vm_start, e->vm_end);
             return;
