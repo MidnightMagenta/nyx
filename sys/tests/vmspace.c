@@ -225,6 +225,24 @@ KERNEL_TEST(vmspace_mmap_fixed_replace) {
     vmspace_put(vs);
 }
 
+KERNEL_TEST(vmspace_mmap_fixed_noreplace) {
+    struct vmspace *vs = vmspace_new(&proc0_proc);
+    virt_addr_t     a;
+
+    ASSERT_NOT_NULL(vs);
+
+    EXPECT_OK(vms_mmap(vs, 0x10000, 0x10000, RW, ANON | MAP_FIXED_NOREPLACE, NULL, 0, &a));
+    EXPECT_EQ(a, 0x10000);
+
+    EXPECT_EQ(vms_mmap(vs, 0x14000, 0x4000, PROT_READ, ANON | MAP_FIXED_NOREPLACE, NULL, 0, &a), -EEXIST);
+    EXPECT_EQ(a, 0x10000);
+
+    const struct range split[] = {{0x10000, 0x20000}};
+    ASSERT_NO_FAILURE(check_map(state, vs, split, ARRAY_SIZE(split)));
+
+    vmspace_put(vs);
+}
+
 KERNEL_TEST(vmspace_munmap) {
     struct vmspace *vs = vmspace_new(&proc0_proc);
     virt_addr_t     a;
