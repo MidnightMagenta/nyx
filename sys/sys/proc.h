@@ -4,6 +4,7 @@
 #include <sys/atomic.h>
 #include <sys/mm/mm_types.h>
 #include <sys/posix_types.h>
+#include <sys/resource.h>
 #include <sys/uapi/nyx/wait.h>
 
 #include <asi/cpu.h>
@@ -60,6 +61,7 @@ struct process {
     struct list_head p_children;
     struct list_head p_siblings;
     int              p_xstatus;
+    struct rlimit    p_rlimits[RLIM_NLIMITS];
 
     struct filedesc *p_fd;
 
