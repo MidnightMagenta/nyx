@@ -39,13 +39,21 @@ config EXEC_LOG_LEVEL
 
 endmenu
 
-menu "Default limits"
+menu "Resources"
 
-config RLIMIT_STACK_DEFAULT
+config STACK_INITIAL_KIB
+    int "initial stack size (KiB)"
+    default 8192
+    range 0 1048576
+    help
+        The default size of the initial stack vme entry
+
+config RLIMIT_STACK_DEFAULT_KIB
     int "rlimit stack default limit (KiB)"
     default 8192
+    range 0 1048576
     help
-        The default limit for RLIMIT_STACK in KiB
+        The default limit for RLIMIT_STACK current in KiB (max is always RLIM_INIFINITY for proc0/init)
 
 endmenu
 
