@@ -125,7 +125,7 @@ void __init init_proc(void *arg) {
             NULL,
     };
 
-    kern_execve("/sbin/init", (const char **) init_argv, (const char **) init_envp);
-    hcf();
-    return;
+    if (kern_execve("/sbin/init", (const char **) init_argv, (const char **) init_envp)) {
+        panic("failed to execute /sbin/init");
+    }
 }
