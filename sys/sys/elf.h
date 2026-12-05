@@ -1,3 +1,6 @@
+#ifndef _NYX_ELF_H
+#define _NYX_ELF_H
+
 #include <asi/elf.h>
 #include <sys/string.h>
 #include <sys/uapi/nyx/elf.h>
@@ -27,3 +30,5 @@
 static inline int elf_verify_mag(elfhdr *ehdr) {
     return memcmp(ehdr->e_ident, ELFMAG, SELFMAG) == 0;
 }
+
+#endif
