@@ -49,6 +49,7 @@ static inline int new_process(struct process *parent, int flags, struct process 
     refcount_init(&pr->p_live_thrd_cnt, 1);
 
     memcpy(pr->p_name, parent->p_name, PROC_NAME_LEN);
+    memcpy(pr->p_rlimits, parent->p_rlimits, sizeof(pr->p_rlimits));
 
     if (flags & FORK_NOZOMBIE) { atomic_fetch_or(&pr->p_flags, PF_NOZOMBIE, ATOMIC_RELAXED); }
 
