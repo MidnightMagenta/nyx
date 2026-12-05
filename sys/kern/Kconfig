@@ -1,0 +1,60 @@
+menu "Core kernel"
+
+menu "Log levels"
+
+config PGFLT_LOG_LEVEL
+    int "Page faults"
+    range 0 4
+    default 2
+    help
+        Verbosity of page fault messages, see PRINTK_VERBOSITY for the levels.
+
+config FORK_LOG_LEVEL
+    int "fork()"
+    range 0 4
+    default 2
+    help
+        Verbosity of fork messages, see PRINTK_VERBOSITY for the levels.
+
+config EXIT_LOG_LEVEL
+    int "exit()"
+    range 0 4
+    default 2
+    help
+        Verbosity of exit messages, see PRINTK_VERBOSITY for the levels.
+
+config WAIT_LOG_LEVEL
+    int "wait()"
+    range 0 4
+    default 2
+    help
+        Verbosity of wait messages, see PRINTK_VERBOSITY for the levels.
+
+config EXEC_LOG_LEVEL
+    int "exec()"
+    range 0 4
+    default 2
+    help
+        Verbosity of exec messages, see PRINTK_VERBOSITY for the levels.
+
+endmenu
+
+menu "Resources"
+
+config STACK_INITIAL_KIB
+    int "initial stack size (KiB)"
+    default 8192
+    range 0 1048576
+    help
+        The default size of the initial stack vme entry
+
+config RLIMIT_STACK_DEFAULT_KIB
+    int "rlimit stack default limit (KiB)"
+    default 8192
+    range 0 1048576
+    help
+        The default limit for RLIMIT_STACK current in KiB (max is always RLIM_INIFINITY for proc0/init)
+
+endmenu
+
+endmenu

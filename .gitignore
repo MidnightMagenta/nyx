@@ -1,0 +1,33 @@
+# file extensions
+*.o
+*.d
+*.a
+*.so
+*.img
+*.elf
+*.auto
+*.lds
+*.tmp
+*.bin
+*.qcow2
+
+# directories
+.cache/
+build/
+isodir/
+**/tmp/
+**/generated/
+
+# files
+compile_commands.json
+.config
+.config.old
+.arch
+.arch.tmp
+.cross_compile
+.cross_compile.tmp
+.gdb_history
+vmnyx
+image
+nyxos.iso
+initramfs

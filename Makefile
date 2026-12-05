@@ -1,0 +1,84 @@
+MAKEFLAGS += --no-print-directory --no-builtin-rules
+
+TOPDIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+
+BUILD     ?= build
+PYTHON    ?= python3
+NINJA     ?= ninja
+NINJAARGS ?=
+
+MBUILD_DIR := tools/mbuild
+MBUILD     := $(MBUILD_DIR)/mbuild
+KCONFIGLIB := contrib/kconfiglib
+
+ARCH          ?= $(shell cat .arch 2>/dev/null)
+CROSS_COMPILE ?= $(shell cat .cross_compile 2>/dev/null)
+export ARCH CROSS_COMPILE
+
+NINJA_TARGETS := vmnyx image initramfs sbin package
+NINJA_COMPDB_RULES := cc
+
+ifeq ($(abspath $(BUILD)),$(TOPDIR))
+$(error BUILD must not be the source directory)
+endif
+
+.PHONY: all build mbuild config menuconfig clean distclean check-arch FORCE $(NINJA_TARGETS) \
+	ninjaclean compdb
+
+all: build
+
+check-arch:
+	@test -n "$(ARCH)" || { echo "error: ARCH is not set and no .arch cache found" >&2; exit 1; }
+
+# --------------------------------
+# configuration
+# --------------------------------
+
+config: check-arch
+	$(PYTHON) $(KCONFIGLIB)/oldconfig.py Kconfig
+
+menuconfig: check-arch
+	$(PYTHON) $(KCONFIGLIB)/menuconfig.py Kconfig
+
+.config:
+	@echo "error: no .config found, run 'make config' or 'make menuconfig' first" >&2
+	@exit 1
+
+compile_commands.json: $(BUILD)/build.ninja
+	$(NINJA) -C $(BUILD) -t compdb cc > $@
+
+compdb: compile_commands.json
+
+# --------------------------------
+# build
+# --------------------------------
+
+$(MBUILD): FORCE
+	$(MAKE) -s -C $(MBUILD_DIR) all
+
+mbuild: $(MBUILD)
+
+$(BUILD)/build.ninja: $(MBUILD) .config | check-arch
+	@mkdir -p $(BUILD)
+	$(MBUILD) -C $(BUILD) $(TOPDIR)/Mbuild
+
+build: $(BUILD)/build.ninja
+	$(NINJA) -C $(BUILD) $(NINJAARGS)
+
+$(NINJA_TARGETS): $(BUILD)/build.ninja
+	$(NINJA) -C $(BUILD) $(NINJAARGS) $@
+
+# --------------------------------
+# cleanup
+# --------------------------------
+
+ninjaclean: $(BUILD)/build.ninja
+	$(NINJA) -C $(BUILD) -t clean
+
+clean:
+	rm -rf $(BUILD)
+
+distclean: clean
+	rm -f .config .config.old .arch .cross_compile compile_commands.json
+
+FORCE:
