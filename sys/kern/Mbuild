@@ -2,6 +2,8 @@ local mbl = require("mbuildlib")
 local sdirt = require("sdirtable")
 
 local c_srcs = mbl.files({
+	"binfmt_elf.c",
+	"binfmt_script.c",
 	"early_printk.c",
 	"exec.c",
 	"exit.c",
@@ -22,6 +24,7 @@ local c_srcs = mbl.files({
 	"tick.c",
 	"uio.c",
 	"wait.c",
+	"resource.c",
 })
 
 local subdir_into = sdirt.new()
