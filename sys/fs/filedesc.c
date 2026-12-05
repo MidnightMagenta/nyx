@@ -109,7 +109,7 @@ void fdexec(struct process *p) {
         struct fdentry *fe = &fdp->fd_files[i];
         struct file    *fp;
 
-        if (!fe->fe_file || (fe->fe_flags & FD_CLOEXEC)) { continue; }
+        if (!fe->fe_file || !(fe->fe_flags & FD_CLOEXEC)) { continue; }
 
         fp           = fe->fe_file;
         fe->fe_file  = NULL;

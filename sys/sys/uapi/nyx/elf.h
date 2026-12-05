@@ -114,7 +114,7 @@ typedef struct {
     Elf64_Addr  p_paddr;
     Elf64_Xword p_filesz;
     Elf64_Xword p_memsz;
-    Elf64_Xword palign;
+    Elf64_Xword p_align;
 } Elf64_Phdr;
 
 #endif
