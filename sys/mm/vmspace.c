@@ -9,14 +9,17 @@
 #include <sys/mm/virtmem.h>
 #include <sys/mm/vmspace.h>
 #include <sys/mman.h>
+#include <sys/page_fault.h>
 #include <sys/proc.h>
 #include <sys/refcount.h>
+#include <sys/resource.h>
 #include <sys/string.h>
 #include <sys/syscall.h>
 #include <sys/types.h>
 #include <sys/vfs.h>
 
 #include <asi/bug.h>
+#include <asi/exec.h>
 #include <asi/memory.h>
 #include <asi/page.h>
 
@@ -128,10 +131,10 @@ fail0:
     return NULL;
 }
 
-struct vm_map_entry *find_vma(struct process *p, virt_addr_t va) {
+struct vm_map_entry *find_vma(struct vmspace *vs, virt_addr_t va) {
     struct vm_map_entry *vma;
 
-    list_for_each_entry(vma, &p->p_mm->v_vmmap, vm_list) {
+    list_for_each_entry(vma, &vs->v_vmmap, vm_list) {
         if (vma->vm_start <= va && vma->vm_end > va) { return vma; }
     }
 
@@ -188,6 +191,34 @@ void vmspace_put(struct vmspace *vm) {
 
     vm_free_page_table(vm->v_pgd);
     kmem_cache_free(vmspace_cache, vm);
+}
+
+#define STACK_GAP_MIN (128ul * 1024 * 1024)
+#define STACK_GAP_MAX ((ARCH_STACK_TOP - ARCH_USER_START) / 6 * 5)
+
+int vms_create_stack(struct vmspace *vs, struct process *p, int prot, virt_addr_t *stack_top) {
+    rlimit_t limit = p->p_rlimits[RLIMIT_STACK].rlim_cur;
+    size_t   size  = PG_ALIGN_DN(MIN(limit, (rlimit_t) STACK_INITIAL_BYTES));
+    size_t   gap;
+    int      res;
+
+    if (size < PAGE_SIZE) { size = PAGE_SIZE; }
+
+    gap             = MIN(MAX(limit, (rlimit_t) STACK_GAP_MIN), (rlimit_t) STACK_GAP_MAX);
+    vs->v_mmap_base = PG_ALIGN_DN(ARCH_STACK_TOP - gap);
+
+    res = vms_mmap(vs,
+                   ARCH_STACK_TOP - size,
+                   size,
+                   prot,
+                   MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE,
+                   NULL,
+                   0,
+                   NULL);
+    if (res) { return res; }
+
+    *stack_top = ARCH_STACK_TOP;
+    return 0;
 }
 
 static inline bool is_range_free(struct vmspace *vs, virt_addr_t addr, size_t len) {
@@ -289,6 +320,7 @@ int vms_mmap(struct vmspace *vs,
             if (!is_range_free(vs, addr, len)) { return -EEXIST; }
         } else {
             if ((res = clear_range(vs, addr, len))) { return res; }
+            vm_release(vs, addr, len);
         }
     } else {
         addr = find_free_range(vs, addr, len);
@@ -388,4 +420,53 @@ int copyinstr(void *kaddr, const void *uaddr, size_t len, size_t *done) {
     if (r == 0) { return len > room ? -EFAULT : -ENAMETOOLONG; }
     if (done) { *done = r; }
     return 0;
+}
+
+static int vms_write(struct vmspace *vs, virt_addr_t uva, const void *kaddr, size_t len) {
+    if (!access_ok((void *) uva, len)) { return -EFAULT; }
+
+    while (len) {
+        size_t           off = offset_in_page(uva);
+        size_t           n   = MIN(len, PAGE_SIZE - off);
+        struct vm_pginfo pginfo;
+        void            *kva;
+        int              res;
+
+        res = vm_query_page(vs->v_pgd, PG_ALIGN_DN(uva), &pginfo);
+
+        if (res == -ENOENT || (!res && !(pginfo.pi_prot & VM_WRITE))) {
+            struct pgflt_info pfi = {
+                    .pf_addr   = uva,
+                    .pf_write  = true,
+                    .pf_user   = true,
+                    .pf_reason = res ? PGFLT_NOT_PRESENT : PGFLT_PROT_VIOLATION,
+            };
+
+            if (__handle_user_page_fault(vs, &pfi) != PGFLT_NORMAL) { return -EFAULT; }
+
+            res = vm_query_page(vs->v_pgd, PG_ALIGN_DN(uva), &pginfo);
+        }
+        if (res) { return -EFAULT; }
+
+        kva = page_address(phys_to_page(pginfo.pi_phys_base));
+        if (kaddr) {
+            memcpy((char *) kva + off, kaddr, n);
+            kaddr = (const char *) kaddr + n;
+        } else {
+            memset((char *) kva + off, 0, n);
+        }
+
+        uva += n;
+        len -= n;
+    }
+
+    return 0;
+}
+
+int copyout_to_vms(struct vmspace *vs, void *uaddr, const void *kaddr, size_t len) {
+    return vms_write(vs, (virt_addr_t) uaddr, kaddr, len);
+}
+
+int clear_vms(struct vmspace *vs, void *uaddr, size_t len) {
+    return vms_write(vs, (virt_addr_t) uaddr, NULL, len);
 }
