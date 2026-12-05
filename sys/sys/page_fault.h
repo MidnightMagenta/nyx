@@ -1,6 +1,7 @@
 #ifndef _NYX_PAGE_FAULT_H
 #define _NYX_PAGE_FAULT_H
 
+#include <sys/mm/vmspace.h>
 #include <sys/types.h>
 
 enum pgflt_reason {
@@ -27,5 +28,7 @@ typedef enum {
     PGFLT_OOM,
     PGFLT_KERNEL_BUG,
 } pgflt_result_t;
+
+pgflt_result_t __handle_user_page_fault(struct vmspace *vs, struct pgflt_info *pfi);
 
 #endif

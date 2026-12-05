@@ -18,7 +18,7 @@
 
 DEFINE_SUBSYS_LOG(pgflt_log, "pgflt", CONFIG_PGFLT_LOG_LEVEL);
 
-extern struct vm_map_entry *find_vma(struct process *p, virt_addr_t va);
+extern struct vm_map_entry *find_vma(struct vmspace *vs, virt_addr_t va);
 
 static inline unsigned long get_vm_flags(struct vm_map_entry *vma) {
     unsigned long flags = 0;
@@ -138,8 +138,7 @@ static pgflt_result_t handle_file_backed_page_fault(struct vmspace      *vms,
     return PGFLT_NORMAL;
 }
 
-static pgflt_result_t handle_user_page_fault(struct thread *t, struct pgflt_info *pfi) {
-    struct process      *p = t->t_proc;
+pgflt_result_t __handle_user_page_fault(struct vmspace *vs, struct pgflt_info *pfi) {
     struct vm_map_entry *vma;
     struct vm_pginfo     pginfo;
     int                  res;
@@ -148,7 +147,7 @@ static pgflt_result_t handle_user_page_fault(struct thread *t, struct pgflt_info
         panic("Attempted to access page with reserved bit set at address %#p", pfi->pf_addr);
     }
 
-    vma = find_vma(p, pfi->pf_addr);
+    vma = find_vma(vs, pfi->pf_addr);
     if (!vma) {
         return PGFLT_SIGSEGV;
     } else if (pfi->pf_write && !(vma->vm_prot & PROT_WRITE)) {
@@ -157,43 +156,40 @@ static pgflt_result_t handle_user_page_fault(struct thread *t, struct pgflt_info
         return PGFLT_SIGSEGV;
     } else if (!(vma->vm_prot & PROT_READ)) {
         return PGFLT_SIGSEGV;
-    } else if (vma->vm_prot & PROT_NONE) {
-        return PGFLT_SIGSEGV;
     }
 
-    res = vm_query_page(p->p_mm->v_pgd, pfi->pf_addr, &pginfo);
+    res = vm_query_page(vs->v_pgd, PG_ALIGN_DN(pfi->pf_addr), &pginfo);
 
     if (pfi->pf_reason == PGFLT_NOT_PRESENT && res == -ENOENT) {
         if (vma->vm_flags & MAP_ANONYMOUS) {
-            return handle_anon_page_fault(p->p_mm, pfi, vma);
+            return handle_anon_page_fault(vs, pfi, vma);
         } else if (vma->vm_file) {
-            return handle_file_backed_page_fault(p->p_mm, pfi, vma);
+            return handle_file_backed_page_fault(vs, pfi, vma);
         }
     } else if (!res && pfi->pf_reason == PGFLT_PROT_VIOLATION) {
         if (!(pginfo.pi_prot & VM_WRITE) && vma->vm_prot & VM_WRITE) {
-            return handle_cow_page_fault(p->p_mm, pfi, vma, &pginfo);
+            return handle_cow_page_fault(vs, pfi, vma, &pginfo);
         }
     } else {
         return PGFLT_SIGSEGV;
     }
 
-    panic("unhandled page fault at %#p", pfi->pf_addr);
+    return PGFLT_SIGSEGV;
 }
 
 pgflt_result_t handle_page_fault(struct thread *t, struct pgflt_info *pfi) {
-    int res;
+    struct process *p = t->t_proc;
+    int             res;
 
     if (vm_is_addr_user(pfi->pf_addr)) {
-        res = handle_user_page_fault(t, pfi);
+        res = __handle_user_page_fault(p->p_mm, pfi);
         if (res == PGFLT_NORMAL) { return PGFLT_NORMAL; }
 
         if (!pfi->pf_user) {
             return PGFLT_TRY_FIXUP;
         } else {
-            return PGFLT_SIGSEGV;
+            return res;
         }
-
-        return res;
     }
 
     if (pfi->pf_user) {
