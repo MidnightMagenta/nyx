@@ -1,36 +1,48 @@
 #include <sys/current.h>
-#include <sys/elf.h>
 #include <sys/errno.h>
 #include <sys/exec.h>
 #include <sys/fcntl.h>
 #include <sys/filedesc.h>
 #include <sys/kernel.h>
+#include <sys/limits.h>
+#include <sys/list.h>
+#include <sys/minmax.h>
 #include <sys/mm/kmalloc.h>
 #include <sys/mm/mm_types.h>
 #include <sys/mm/vmspace.h>
 #include <sys/proc.h>
 #include <sys/stat.h>
 #include <sys/string.h>
+#include <sys/syscall.h>
 #include <sys/types.h>
 #include <sys/uio.h>
 #include <sys/vfs.h>
 
 #include <asi/bug.h>
-#include <asi/system.h>
+#include <asi/exec.h>
+#include <asi/irq.h>
 
 DEFINE_SUBSYS_LOG(exec_log, "exec", CONFIG_EXEC_LOG_LEVEL);
-
-static const struct binfmt *binformats[] = {};
 
 #define EXEC_MAX_DEPTH 5
 
 #define ARG_HEADROOM (8 * 1024)
 #define ARG_LIMIT    (ARG_MAX - ARG_HEADROOM)
 
+static LIST_HEAD(binfmt_list);
+
+void register_binfmt(struct binfmt *bf) {
+    BUG_ON(!bf || !bf->bf_load);
+    list_add_tail(&bf->bf_list, &binfmt_list);
+}
+
+static inline size_t args_size(const struct args *a, size_t extra_bytes, size_t extra_ptrs) {
+    return (a->end - a->start) + extra_bytes + (a->argc + a->envc + extra_ptrs + 2) * sizeof(word_t);
+}
+
 static inline int init_args(struct args *a) {
     a->buf = kmalloc(ARG_MAX, M_SLEEPOK);
     if (!a->buf) { return -ENOMEM; }
-    memset(a->buf, 0, ARG_MAX);
     a->start = ARG_HEADROOM;
     a->end   = ARG_HEADROOM;
     a->argc  = 0;
@@ -40,57 +52,7 @@ static inline int init_args(struct args *a) {
 
 static inline void free_args(struct args *a) {
     kfree(a->buf);
-}
-
-static int read_header(struct exec_ctx *ctx) {
-    struct inode *inode;
-    ssize_t       n;
-
-    inode = f_inode(ctx->ex_file);
-    if (!S_ISREG(inode->i_mode) || inode->i_size < 0) { return -ENOEXEC; }
-
-    n = vfs_pread(ctx->ex_file, ctx->ex_hdr, __EXEC_HDR_MAX_LEN, 0);
-    if (n <= 0) { return -ENOEXEC; }
-    ctx->ex_hdr_len = n;
-    return 0;
-}
-
-extern void arch_exec_commit(struct exec_ctx *ctx, struct thread *t);
-
-static void exec_commit(struct exec_ctx *ctx) {
-    struct thread  *t = current();
-    struct process *p = t->t_proc;
-
-    // TODO: kill all threads except current
-    BUG_ON(refcount_get(&p->p_live_thrd_cnt) != 1);
-
-    fdexec(p);
-    vmspace_put(p->p_mm);
-    p->p_mm = ctx->ex_newvm;
-    memcpy(p->p_name, ctx->ex_name, PROC_NAME_LEN);
-    arch_exec_commit(ctx, t);
-}
-
-int do_exec(struct exec_ctx *ctx) {
-    int res = 0;
-    for (int i = 0; i < EXEC_MAX_DEPTH; i++) {
-        if ((res = read_header(ctx))) { return res; }
-
-        res = -ENOEXEC;
-        for (size_t i = 0; i < ARRAY_SIZE(binformats); i++) {
-            BUG_ON(!binformats[i]);
-            BUG_ON(!binformats[i]->bf_load);
-            res = binformats[i]->bf_load(ctx);
-        }
-        if (res < 0) { return res; }
-        if (res == EXEC_DONE) {
-            exec_commit(ctx);
-            return 0;
-        }
-
-        BUG_ON(res != EXEC_AGAIN);
-    }
-    return -ELOOP;
+    a->buf = NULL;
 }
 
 static inline int fetch_ptr(const char **dst, const char *const *src, enum uio_seg seg) {
@@ -99,59 +61,234 @@ static inline int fetch_ptr(const char **dst, const char *const *src, enum uio_s
     return 0;
 }
 
-static inline int fetch_str(const char *dst, const char *src, size_t room, size_t *done, enum uio_seg seg) {
-    if (seg == UIO_USERSPACE) { return copyinstr((void *) dst, src, room, done); }
-    size_t len = strnlen(src, room);
-    if (len < room) { memcpy((void *) dst, src, len + 1); }
-    *done = len;
+static inline int fetch_str(char *dst, const char *src, size_t room, size_t *len, enum uio_seg seg) {
+    int res;
+
+    if (seg == UIO_USERSPACE) {
+        res = copyinstr(dst, src, room, len);
+        return res == -ENAMETOOLONG ? -E2BIG : res;
+    }
+
+    *len = strnlen(src, room) + 1;
+    if (*len > room) { return -E2BIG; }
+    memcpy(dst, src, *len);
     return 0;
 }
 
-static int copy_args(struct args *a, const char *const *uvec, size_t *count, enum uio_seg seg) {
-    int res;
-    if (!uvec) { return 0; }
+static int copy_strings(struct args *a, const char *const *vec, size_t *count, enum uio_seg seg) {
+    const char *str;
+    size_t      used, room, len;
+    int         res;
+
+    if (!vec) { return 0; }
 
     for (size_t i = 0;; i++) {
-        const char *ustr;
-        size_t      used, room, len;
-        if ((res = fetch_ptr(&ustr, &uvec[i], seg))) { return res; }
-        if (!ustr) { return 0; }
+        if ((res = fetch_ptr(&str, &vec[i], seg))) { return res; }
+        if (!str) { return 0; }
 
-        used = a->end - ARG_HEADROOM + (a->argc + a->envc + 1) * sizeof(char *);
+        used = args_size(a, 0, 1);
         if (used >= ARG_LIMIT) { return -E2BIG; }
-        room = ARG_LIMIT - used;
+        room = MIN(ARG_LIMIT - used, ARG_MAX - a->end);
 
-        if ((res = fetch_str(a->buf + a->end, ustr, room, &len, seg))) { return res; }
-        if (len == room) { return -E2BIG; }
-        a->end += len + 1;
+        if ((res = fetch_str(a->buf + a->end, str, room, &len, seg))) { return res; }
+        a->end += len;
         (*count)++;
     }
 }
 
-int __kern_execve(const char *path, const char *const argv[], const char *const envp[], enum uio_seg seg) {
-    struct exec_ctx ectx;
-    const char     *last, *name;
-    int             res = 0;
+static int read_args(struct args *a, const char *const *argv, const char *const *envp, enum uio_seg seg) {
+    int res;
 
-    if ((res = init_args(&ectx.ex_args))) { return res; }
-    if ((res = copy_args(&ectx.ex_args, argv, &ectx.ex_args.argc, seg))) { goto fail_args; }
-    if ((res = copy_args(&ectx.ex_args, envp, &ectx.ex_args.envc, seg))) { goto fail_args; }
+    if ((res = init_args(a))) { return res; }
+    if ((res = copy_strings(a, argv, &a->argc, seg))) { goto fail; }
+    if ((res = copy_strings(a, envp, &a->envc, seg))) { goto fail; }
 
-    if ((res = vfs_open(NULL, path, O_RDONLY, 0, &ectx.ex_file))) { goto fail_args; }
+    return 0;
 
-    last = strrchr(path, '/');
-    name = last ? last + 1 : path;
-    strncpy(ectx.ex_name, name, PROC_NAME_LEN - 1);
-    ectx.ex_name[PROC_NAME_LEN - 1] = '\0';
+fail:
+    free_args(a);
+    return res;
+}
 
-    res = do_exec(&ectx);
+void args_remove_arg0(struct args *a) {
+    if (!a->argc) { return; }
+    a->start += strlen(a->buf + a->start) + 1;
+    a->argc--;
+}
 
-    fput(ectx.ex_file);
-fail_args:
-    free_args(&ectx.ex_args);
+int args_prepend(struct args *a, const char *s) {
+    size_t len = strlen(s) + 1;
+
+    if (len > a->start) { return -E2BIG; }
+    if (args_size(a, len, 1) > ARG_LIMIT) { return -E2BIG; }
+
+    a->start -= len;
+    memcpy(a->buf + a->start, s, len);
+    a->argc++;
+    return 0;
+}
+
+int exec_open(const char *path, struct file **out) {
+    struct inode *inode;
+    struct file  *fp;
+    int           res;
+
+    if ((res = vfs_open(NULL, path, O_RDONLY, 0, &fp))) { return res; }
+
+    inode = f_inode(fp);
+    if (!S_ISREG(inode->i_mode) || inode->i_size < 0) {
+        res = -EACCES;
+        goto fail;
+    }
+    if (!(inode->i_mode & (S_IXUSR | S_IXGRP | S_IXOTH))) {
+        res = -EACCES;
+        goto fail;
+    }
+
+    *out = fp;
+    return 0;
+
+fail:
+    fput(fp);
+    return res;
+}
+
+int exec_replace_file(struct binprm *bp, const char *path) {
+    struct file *fp;
+    int          res;
+
+    if ((res = exec_open(path, &fp))) { return res; }
+
+    fput(bp->bp_file);
+    bp->bp_file = fp;
+    bp->bp_path = path;
+    return 0;
+}
+
+static int read_header(struct binprm *bp) {
+    ssize_t n;
+
+    memset(bp->bp_hdr, 0, EXEC_HDR_MAX_LEN);
+    n = vfs_pread(bp->bp_file, bp->bp_hdr, EXEC_HDR_MAX_LEN, 0);
+    if (n < 0) { return n; }
+    if (n == 0) { return -ENOEXEC; }
+
+    bp->bp_hdr_len = n;
+    return 0;
+}
+
+static int search_binfmt(struct binprm *bp) {
+    struct binfmt *bf;
+    int            res;
+
+    list_for_each_entry(bf, &binfmt_list, bf_list) {
+        res = bf->bf_load(bp);
+        if (res != EXEC_NOTBINFMT) {
+            pr_debug(exec_log, "%s: binfmt %s returned %d\n", bp->bp_path, bf->bf_name, res);
+            return res;
+        }
+    }
+
+    return -ENOEXEC;
+}
+
+static void exec_commit(struct binprm *bp) {
+    struct process *p = bp->bp_thrd->t_proc;
+    struct vmspace *oldvm;
+    const char     *last;
+    flags_t         flags;
+
+    BUG_ON(bp->bp_thrd != current());
+    // TODO: kill all threads except current
+    BUG_ON(refcount_get(&p->p_live_thrd_cnt) != 1);
+
+    flags   = arch_irq_save();
+    oldvm   = p->p_mm;
+    p->p_mm = bp->bp_newvm;
+    vmspace_activate(p->p_mm);
+    arch_irq_restore(flags);
+
+    bp->bp_newvm = NULL;
+    vmspace_put(oldvm);
+
+    fdexec(p);
+
+    last = strrchr(bp->bp_filename, '/');
+    strlcpy(p->p_name, last ? last + 1 : bp->bp_filename, PROC_NAME_LEN);
+
+    arch_exec_commit(bp);
+}
+
+static int do_execve(struct binprm *bp) {
+    int res;
+
+    if ((res = exec_open(bp->bp_filename, &bp->bp_file))) { return res; }
+    bp->bp_path = bp->bp_filename;
+
+    res = -ELOOP;
+    for (int depth = 0; depth < EXEC_MAX_DEPTH; depth++) {
+        if ((res = read_header(bp))) { break; }
+        if ((res = search_binfmt(bp)) != EXEC_AGAIN) { break; }
+        res = -ELOOP;
+    }
+
+    if (res == EXEC_READY) {
+        exec_commit(bp);
+    } else if (bp->bp_newvm) {
+        vmspace_put(bp->bp_newvm);
+        bp->bp_newvm = NULL;
+    }
+
+    fput(bp->bp_file);
+    return res;
+}
+
+static int execve_common(struct thread     *t,
+                         const char        *path,
+                         const char *const *argv,
+                         const char *const *envp,
+                         enum uio_seg       seg) {
+    struct binprm *bp;
+    struct args    args;
+    int            res;
+
+    bp = kmalloc(sizeof(*bp), M_SLEEPOK);
+    if (!bp) { return -ENOMEM; }
+    memset(bp, 0, sizeof(*bp));
+
+    if ((res = read_args(&args, argv, envp, seg))) { goto out; }
+
+    bp->bp_thrd     = t;
+    bp->bp_args     = &args;
+    bp->bp_filename = path;
+
+    res = do_execve(bp);
+    pr_debug(exec_log, "execve(%s) = %d\n", path, res);
+
+    free_args(&args);
+out:
+    kfree(bp);
     return res;
 }
 
 int kern_execve(const char *path, const char *const argv[], const char *const envp[]) {
-    return __kern_execve(path, argv, envp, UIO_SYSSPACE);
+    return execve_common(current(), path, argv, envp, UIO_SYSSPACE);
+}
+
+int sys_execve(struct thread *t, struct syscall_args *args, register_t *retval) {
+    char  *path;
+    size_t len;
+    int    res;
+
+    path = kmalloc(PATH_MAX, M_SLEEPOK);
+    if (!path) { return -ENOMEM; }
+
+    res = copyinstr(path, (const char *) args->arg1, PATH_MAX, &len);
+    if (!res) {
+        res = execve_common(t, path, (const char *const *) args->arg2, (const char *const *) args->arg3, UIO_USERSPACE);
+    }
+
+    kfree(path);
+    if (!res) { *retval = 0; }
+    return res;
 }

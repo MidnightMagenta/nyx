@@ -19,6 +19,7 @@ EXTERN_SYSCALL(sys_exit);
 EXTERN_SYSCALL(sys_wait3);
 EXTERN_SYSCALL(sys_mmap);
 EXTERN_SYSCALL(sys_munmap);
+EXTERN_SYSCALL(sys_execve);
 
 syscall_fn syscall_table[] = {
         [SYS_read]   = sys_read,
@@ -32,6 +33,7 @@ syscall_fn syscall_table[] = {
         [SYS_wait]   = sys_wait3,
         [SYS_mmap]   = sys_mmap,
         [SYS_munmap] = sys_munmap,
+        [SYS_execve] = sys_execve,
 };
 
 size_t syscall_table_size = ARRAY_SIZE(syscall_table);
