@@ -1,4 +1,4 @@
-MAKEFLAGS += --no-print-directory --no-builtin-rules
+MAKEFLAGS += --no-print-directory
 
 TOPDIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
@@ -39,6 +39,9 @@ config: check-arch
 
 menuconfig: check-arch
 	$(PYTHON) $(KCONFIGLIB)/menuconfig.py Kconfig
+
+defconfig: check-arch
+	$(PYTHON) $(KCONFIGLIB)/defconfig.py $(CONFIGURATION)
 
 .config:
 	@echo "error: no .config found, run 'make config' or 'make menuconfig' first" >&2
