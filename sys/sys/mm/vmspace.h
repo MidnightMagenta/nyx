@@ -19,6 +19,8 @@ struct vmspace *vmspace_new(struct process *parent);
 void            vmspace_activate(struct vmspace *mm);
 void            vmspace_put(struct vmspace *mm);
 
+int vms_create_stack(struct vmspace *vs, struct process *p, int prot, virt_addr_t *stack_top);
+
 int vms_mmap(struct vmspace *vs,
              virt_addr_t     addr,
              size_t          len,
@@ -52,5 +54,7 @@ static inline int copyin(void *kaddr, const void *uaddr, size_t len) {
 }
 
 int copyinstr(void *kaddr, const void *uaddr, size_t len, size_t *done);
+int copyout_to_vms(struct vmspace *vs, void *uaddr, const void *kaddr, size_t len);
+int clear_vms(struct vmspace *vs, void *uaddr, size_t len);
 
 #endif
