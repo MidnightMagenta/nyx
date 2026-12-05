@@ -17,5 +17,6 @@ typedef __virt_addr_t virt_addr_t;
 typedef __uintptr_t   uintptr_t;
 typedef __register_t  register_t;
 typedef __flags_t     flags_t;
+typedef __word_t      word_t;
 
 #endif
