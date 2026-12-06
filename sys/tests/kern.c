@@ -29,14 +29,14 @@ KERNEL_TEST(uio_sysspace_read) {
     EXPECT_MEMEQ(a, "0123", 4);
     EXPECT_MEMEQ(b, "456", 3);
     EXPECT_MEMEQ(c, "78------", 8);
-    EXPECT_EQ(uio.uio_resid, 6);
-    EXPECT_EQ(uio.uio_offset, 109);
+    EXPECT_EQ(uio.uio_resid, 6ul);
+    EXPECT_EQ(uio.uio_offset, 109l);
 
     /* moves stop when the iovecs are full */
     EXPECT_OK(uiomove("9abcdefgh", 9, &uio));
     EXPECT_MEMEQ(c, "789abcde", 8);
-    EXPECT_EQ(uio.uio_resid, 0);
-    EXPECT_EQ(uio.uio_offset, 115);
+    EXPECT_EQ(uio.uio_resid, 0ul);
+    EXPECT_EQ(uio.uio_offset, 115l);
 
     EXPECT_OK(uiomove("zzzz", 4, &uio));
     EXPECT_MEMEQ(c, "789abcde", 8);
@@ -59,15 +59,15 @@ KERNEL_TEST(uio_sysspace_write) {
 
     EXPECT_OK(uiomove(out, 3, &uio));
     EXPECT_STREQ(out, "abc");
-    EXPECT_EQ(uio.uio_resid, 4);
-    EXPECT_EQ(uio.uio_offset, 3);
+    EXPECT_EQ(uio.uio_resid, 4ul);
+    EXPECT_EQ(uio.uio_offset, 3l);
     EXPECT_EQ(uio.uio_iov, &iov[2]);
-    EXPECT_EQ(iov[2].iov_len, 4);
+    EXPECT_EQ(iov[2].iov_len, 4ul);
 
     EXPECT_OK(uiomove(out + 3, 10, &uio));
     EXPECT_STREQ(out, "abcdefg");
-    EXPECT_EQ(uio.uio_resid, 0);
-    EXPECT_EQ(uio.uio_offset, 7);
+    EXPECT_EQ(uio.uio_resid, 0ul);
+    EXPECT_EQ(uio.uio_offset, 7l);
 }
 
 static int irq_hits;

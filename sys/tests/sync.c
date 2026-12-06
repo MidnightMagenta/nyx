@@ -22,7 +22,7 @@ KERNEL_TEST(spinlock_basic) {
 
     spin_lock(&lock);
     EXPECT_TRUE(atomic_load(&lock.__locked));
-    EXPECT_EQ(read_flags() & RFLAGS_IF, 0);
+    EXPECT_EQ(read_flags() & RFLAGS_IF, 0ul);
     spin_unlock(&lock);
 
     EXPECT_FALSE(atomic_load(&lock.__locked));
@@ -42,7 +42,7 @@ KERNEL_TEST(spinlock_nested) {
     EXPECT_TRUE(atomic_load(&b.__locked));
     spin_unlock(&b);
     EXPECT_FALSE(atomic_load(&b.__locked));
-    EXPECT_EQ(read_flags() & RFLAGS_IF, 0);
+    EXPECT_EQ(read_flags() & RFLAGS_IF, 0ul);
     spin_unlock(&a);
 
     EXPECT_FALSE(atomic_load(&a.__locked));
@@ -64,7 +64,7 @@ KERNEL_TEST(mutex_uncontended) {
 
     EXPECT_FALSE(m.m_locked);
     EXPECT_NULL(m.m_owner);
-    EXPECT_EQ(m.m_waiters, 0);
+    EXPECT_EQ(m.m_waiters, 0u);
 }
 
 KERNEL_TEST(mutex_trylock) {

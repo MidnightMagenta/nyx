@@ -66,8 +66,8 @@ KERNEL_TEST(vmspace_new_put) {
     for (int i = 256; i < 512; i++) {
         if (vs->v_pgd[i]) { kernel_entries++; }
     }
-    EXPECT_EQ(user_entries, 0);
-    EXPECT_EQ(kernel_entries, 256);
+    EXPECT_EQ(user_entries, 0ul);
+    EXPECT_EQ(kernel_entries, 256ul);
 
     vmspace_put(vs);
 }
@@ -128,7 +128,7 @@ KERNEL_TEST(vmspace_mmap_anon) {
     EXPECT_EQ(b, vs->v_mmap_base - 5 * PAGE_SIZE);
 
     EXPECT_OK(vms_mmap(vs, 0x100000, PAGE_SIZE, RW, ANON, NULL, 0, &c));
-    EXPECT_EQ(c, 0x100000);
+    EXPECT_EQ(c, 0x100000ul);
 
     const struct range want[] = {
             {0x100000, 0x101000},
@@ -168,10 +168,10 @@ KERNEL_TEST(vmspace_mmap_hint_taken) {
     ASSERT_NOT_NULL(vs);
 
     EXPECT_OK(vms_mmap(vs, 0x200000, 4 * PAGE_SIZE, RW, ANON, NULL, 0, &a));
-    EXPECT_EQ(a, 0x200000);
+    EXPECT_EQ(a, 0x200000ul);
 
     EXPECT_OK(vms_mmap(vs, 0x201000, PAGE_SIZE, RW, ANON, NULL, 0, &b));
-    EXPECT_EQ(b, 0x1FF000);
+    EXPECT_EQ(b, 0x1FF000ul);
 
     EXPECT_OK(vms_mmap(vs, 0, PAGE_SIZE, RW, ANON, NULL, 0, &c));
     EXPECT_EQ(c, vs->v_mmap_base - PAGE_SIZE);
@@ -194,10 +194,10 @@ KERNEL_TEST(vmspace_mmap_fixed_replace) {
     ASSERT_NOT_NULL(vs);
 
     EXPECT_OK(vms_mmap(vs, 0x10000, 0x10000, RW, ANON | MAP_FIXED, NULL, 0, &a));
-    EXPECT_EQ(a, 0x10000);
+    EXPECT_EQ(a, 0x10000ul);
 
     EXPECT_OK(vms_mmap(vs, 0x14000, 0x4000, PROT_READ, ANON | MAP_FIXED, NULL, 0, &a));
-    EXPECT_EQ(a, 0x14000);
+    EXPECT_EQ(a, 0x14000ul);
 
     const struct range split[] = {
             {0x10000, 0x14000},
@@ -233,15 +233,15 @@ KERNEL_TEST(vmspace_mmap_fixed_noreplace) {
     ASSERT_NOT_NULL(vs);
 
     EXPECT_OK(vms_mmap(vs, 0x10000, 0x10000, RW, ANON | MAP_FIXED_NOREPLACE, NULL, 0, &a));
-    EXPECT_EQ(a, 0x10000);
+    EXPECT_EQ(a, 0x10000ul);
 
     EXPECT_EQ(vms_mmap(vs, 0x14000, 0x4000, PROT_READ, ANON | MAP_FIXED_NOREPLACE, NULL, 0, &a), -EEXIST);
-    EXPECT_EQ(a, 0x10000);
+    EXPECT_EQ(a, 0x10000ul);
 
     EXPECT_OK(vms_munmap(vs, 0x14000, 0x4000));
 
     EXPECT_OK(vms_mmap(vs, 0x14000, 0x4000, PROT_READ, ANON | MAP_FIXED_NOREPLACE, NULL, 0, &a));
-    EXPECT_EQ(a, 0x14000);
+    EXPECT_EQ(a, 0x14000ul);
 
     e = entry_at(vs, 0x14000);
     ASSERT_NOT_NULL(e);

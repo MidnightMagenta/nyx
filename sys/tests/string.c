@@ -61,17 +61,17 @@ KERNEL_TEST(string_memcmp) {
 }
 
 KERNEL_TEST(string_strlen) {
-    EXPECT_EQ(strlen(""), 0);
-    EXPECT_EQ(strlen("a"), 1);
-    EXPECT_EQ(strlen("hello"), 5);
-    EXPECT_EQ(strlen("ab\0cd"), 2);
-    EXPECT_EQ(strlen(NULL), 0);
+    EXPECT_EQ(strlen(""), 0ul);
+    EXPECT_EQ(strlen("a"), 1ul);
+    EXPECT_EQ(strlen("hello"), 5ul);
+    EXPECT_EQ(strlen("ab\0cd"), 2ul);
+    EXPECT_EQ(strlen(NULL), 0ul);
 
-    EXPECT_EQ(strnlen("hello", 10), 5);
-    EXPECT_EQ(strnlen("hello", 5), 5);
-    EXPECT_EQ(strnlen("hello", 3), 3);
-    EXPECT_EQ(strnlen("hello", 0), 0);
-    EXPECT_EQ(strnlen("", 4), 0);
+    EXPECT_EQ(strnlen("hello", 10), 5ul);
+    EXPECT_EQ(strnlen("hello", 5), 5ul);
+    EXPECT_EQ(strnlen("hello", 3), 3ul);
+    EXPECT_EQ(strnlen("hello", 0), 0ul);
+    EXPECT_EQ(strnlen("", 4), 0ul);
 }
 
 KERNEL_TEST(string_strcmp) {
@@ -145,7 +145,7 @@ KERNEL_TEST(string_strlcpy) {
     char buf[8];
 
     memset(buf, 'x', sizeof(buf));
-    EXPECT_EQ(strlcpy(buf, "abc", 6), 3);
+    EXPECT_EQ(strlcpy(buf, "abc", 6), 3ul);
     EXPECT_STREQ(buf, "abc");
     EXPECT_EQ(buf[6], 'x');
 
@@ -159,7 +159,7 @@ KERNEL_TEST(string_strlcpy) {
     EXPECT_STREQ(buf, "abc");
     EXPECT_EQ(buf[4], 'x');
 
-    EXPECT_EQ(strlcpy(buf, "abcdefgh", 4), 8);
+    EXPECT_EQ(strlcpy(buf, "abcdefgh", 4), 8ul);
 }
 
 static int fmt(char *buf, const char *f, ...) {
@@ -271,28 +271,28 @@ KERNEL_TEST(string_sprintf_strings) {
 KERNEL_TEST(string_strtou) {
     char *end;
 
-    EXPECT_EQ(strtou("123", &end, 10), 123);
+    EXPECT_EQ(strtou("123", &end, 10), 123u);
     EXPECT_EQ(*end, '\0');
-    EXPECT_EQ(strtou("12abc", &end, 10), 12);
+    EXPECT_EQ(strtou("12abc", &end, 10), 12u);
     EXPECT_STREQ(end, "abc");
-    EXPECT_EQ(strtou("ff", NULL, 16), 255);
-    EXPECT_EQ(strtou("FF", NULL, 16), 255);
-    EXPECT_EQ(strtou("777", NULL, 8), 0777);
-    EXPECT_EQ(strtou("789", &end, 8), 7);
+    EXPECT_EQ(strtou("ff", NULL, 16), 255u);
+    EXPECT_EQ(strtou("FF", NULL, 16), 255u);
+    EXPECT_EQ(strtou("777", NULL, 8), 0777u);
+    EXPECT_EQ(strtou("789", &end, 8), 7u);
     EXPECT_STREQ(end, "89");
-    EXPECT_EQ(strtou("1010", NULL, 2), 10);
-    EXPECT_EQ(strtou("102", &end, 2), 2);
+    EXPECT_EQ(strtou("1010", NULL, 2), 10u);
+    EXPECT_EQ(strtou("102", &end, 2), 2u);
     EXPECT_STREQ(end, "2");
 
-    EXPECT_EQ(strtou("0x1F", &end, 0), 0x1F);
+    EXPECT_EQ(strtou("0x1F", &end, 0), 0x1Fu);
     EXPECT_EQ(*end, '\0');
-    EXPECT_EQ(strtou("017", NULL, 0), 017);
-    EXPECT_EQ(strtou("42", NULL, 0), 42);
-    EXPECT_EQ(strtou("0", &end, 0), 0);
+    EXPECT_EQ(strtou("017", NULL, 0), 017u);
+    EXPECT_EQ(strtou("42", NULL, 0), 42u);
+    EXPECT_EQ(strtou("0", &end, 0), 0u);
     EXPECT_EQ(*end, '\0');
 
     const char *junk = "xyz";
-    EXPECT_EQ(strtou(junk, &end, 10), 0);
+    EXPECT_EQ(strtou(junk, &end, 10), 0u);
     EXPECT_EQ((const char *) end, junk);
 }
 

@@ -117,8 +117,8 @@ KERNEL_TEST(cpio_unpack_tree) {
     EXPECT_EQ(read_rel(&dest, "empty", buf, sizeof(buf)), 0);
     EXPECT_EQ(read_rel(&dest, "after_trailer", buf, sizeof(buf)), -ENOENT);
 
-    EXPECT_EQ(mode_of(&dest, "a"), S_IFDIR | 0750);
-    EXPECT_EQ(mode_of(&dest, "a/f"), S_IFREG | 0640);
+    EXPECT_EQ(mode_of(&dest, "a"), (mode_t) (S_IFDIR | 0750));
+    EXPECT_EQ(mode_of(&dest, "a/f"), (mode_t) (S_IFREG | 0640));
     EXPECT_TRUE(S_ISLNK(mode_of(&dest, "a/l")));
     EXPECT_TRUE(S_ISCHR(mode_of(&dest, "nul")));
 

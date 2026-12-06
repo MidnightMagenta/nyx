@@ -86,8 +86,8 @@ KERNEL_TEST(physmem_alloc_orders) {
         EXPECT_FALSE(PageBuddy(pg));
         EXPECT_EQ(pg->pg_head_order, (int) order);
         EXPECT_EQ(refcount_get(&pg->pg_refcnt), 0);
-        EXPECT_EQ(idx & ((1ul << order) - 1), 0);
-        EXPECT_EQ(page_to_pfn(pg) & ((1ul << order) - 1), 0);
+        EXPECT_EQ(idx & ((1ul << order) - 1), 0ul);
+        EXPECT_EQ(page_to_pfn(pg) & ((1ul << order) - 1), 0ul);
     }
 
     for (unsigned long order = 0; order < MAX_ORDER; order++) {
@@ -160,7 +160,7 @@ KERNEL_TEST(physmem_address_conversion) {
     pa = page_to_phys(pg);
     va = page_address(pg);
 
-    EXPECT_EQ(pa & (PAGE_SIZE - 1), 0);
+    EXPECT_EQ(pa & (PAGE_SIZE - 1), 0ul);
     EXPECT_EQ(phys_to_page(pa), pg);
     EXPECT_EQ(pfn_to_page(page_to_pfn(pg)), pg);
     EXPECT_EQ(virt_to_page(va), pg);
@@ -191,7 +191,7 @@ KERNEL_TEST(physmem_zeroed_page) {
     for (size_t i = 0; i < PAGE_SIZE; i++) {
         if (va[i]) { dirty++; }
     }
-    EXPECT_EQ(dirty, 0);
+    EXPECT_EQ(dirty, 0ul);
 
     pm_free_pages(pa, 0);
 }
@@ -212,7 +212,7 @@ KERNEL_TEST(physmem_zeroed_block) {
     for (size_t i = 0; i < 4 * PAGE_SIZE; i++) {
         if (va[i]) { dirty++; }
     }
-    EXPECT_EQ(dirty, 0);
+    EXPECT_EQ(dirty, 0ul);
 
     __pm_free_pages(pg, 2);
 }

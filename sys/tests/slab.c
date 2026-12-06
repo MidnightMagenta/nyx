@@ -72,7 +72,7 @@ static void slab_stress(struct test_state *state, size_t size, size_t align, siz
         }
         memset(objs[n], (int) (n & 0xFF), size);
     }
-    EXPECT_EQ(misaligned, 0);
+    EXPECT_EQ(misaligned, 0ul);
 
     for (size_t i = 0; i < n && !TEST_HAS_FAILED(); i++) {
         const unsigned char *p = objs[i];
@@ -186,7 +186,7 @@ KERNEL_TEST(slab_ctor_dtor) {
     obj = kmem_cache_alloc(cache, 0);
     ASSERT_NOT_NULL(obj);
     EXPECT_GT(ctor_calls, 0);
-    EXPECT_EQ(obj->magic, 0xC0FFEE);
+    EXPECT_EQ(obj->magic, 0xC0FFEEu);
     EXPECT_EQ(dtor_calls, 0);
 
     kmem_cache_free(cache, obj);
@@ -248,7 +248,7 @@ KERNEL_TEST(kmalloc_large) {
             continue;
         }
 
-        EXPECT_EQ((uintptr_t) p & (PAGE_SIZE - 1), 0);
+        EXPECT_EQ((uintptr_t) p & (PAGE_SIZE - 1), 0ul);
         pg = virt_to_page(p);
         EXPECT_TRUE(PageKmalloc(pg));
         EXPECT_GE((unsigned long) PAGE_SIZE << pg->pg_head_order, sizes[i]);

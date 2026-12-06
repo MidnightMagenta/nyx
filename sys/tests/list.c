@@ -42,7 +42,7 @@ KERNEL_TEST(list_add_del) {
     list_add(&a.node, &head);
     list_add_tail(&c.node, &head);
     EXPECT_FALSE(list_is_empty(&head));
-    ASSERT_EQ(check_list(state, &head), 3);
+    ASSERT_EQ(check_list(state, &head), 3ul);
 
     list_for_each_entry(it, &head, node) {
         keys[n++] = it->key;
@@ -56,13 +56,13 @@ KERNEL_TEST(list_add_del) {
     list_del(&b.node);
     EXPECT_EQ(b.node.next, &b.node);
     EXPECT_EQ(b.node.prev, &b.node);
-    ASSERT_EQ(check_list(state, &head), 2);
+    ASSERT_EQ(check_list(state, &head), 2ul);
     EXPECT_EQ(a.node.next, &c.node);
 
     list_del(&a.node);
     list_del(&c.node);
     EXPECT_TRUE(list_is_empty(&head));
-    EXPECT_EQ(check_list(state, &head), 0);
+    EXPECT_EQ(check_list(state, &head), 0ul);
 }
 
 KERNEL_TEST(list_move_replace) {
@@ -76,21 +76,21 @@ KERNEL_TEST(list_move_replace) {
 
     list_move(&c.node, &h2);
     list_move_tail(&a.node, &h2);
-    ASSERT_EQ(check_list(state, &h1), 1);
-    ASSERT_EQ(check_list(state, &h2), 2);
+    ASSERT_EQ(check_list(state, &h1), 1ul);
+    ASSERT_EQ(check_list(state, &h2), 2ul);
     EXPECT_EQ(list_first_entry(&h2, struct item, node), &c);
     EXPECT_EQ(h2.prev, &a.node);
 
     list_move(&b.node, &h1);
-    EXPECT_EQ(check_list(state, &h1), 1);
+    EXPECT_EQ(check_list(state, &h1), 1ul);
 
     list_replace(&b.node, &r.node);
-    ASSERT_EQ(check_list(state, &h1), 1);
+    ASSERT_EQ(check_list(state, &h1), 1ul);
     EXPECT_EQ(list_first_entry(&h1, struct item, node), &r);
 
     list_move_tail(&r.node, &h2);
     EXPECT_TRUE(list_is_empty(&h1));
-    EXPECT_EQ(check_list(state, &h2), 3);
+    EXPECT_EQ(check_list(state, &h2), 3ul);
 }
 
 KERNEL_TEST(list_for_each_safe_delete) {
@@ -108,7 +108,7 @@ KERNEL_TEST(list_for_each_safe_delete) {
         if (it->key % 2) { list_del(&it->node); }
     }
 
-    ASSERT_EQ(check_list(state, &head), 4);
+    ASSERT_EQ(check_list(state, &head), 4ul);
     list_for_each_entry(it, &head, node) {
         EXPECT_EQ(it->key % 2, 0);
         remaining++;
@@ -193,14 +193,14 @@ KERNEL_TEST(list_sort_presorted) {
     }
 
     list_sort(&calls, &head, cmp_items);
-    ASSERT_EQ(check_list(state, &head), 64);
+    ASSERT_EQ(check_list(state, &head), 64ul);
     expect = 0;
     list_for_each_entry(it, &head, node) {
         EXPECT_EQ(it->key, expect++);
     }
 
     list_sort(&calls, &head, cmp_items);
-    ASSERT_EQ(check_list(state, &head), 64);
+    ASSERT_EQ(check_list(state, &head), 64ul);
     expect = 0;
     list_for_each_entry(it, &head, node) {
         EXPECT_EQ(it->key, expect++);

@@ -72,7 +72,7 @@ KERNEL_TEST(virtmem_page_table_alloc) {
     pgd_t *pgd = new_pgd();
 
     ASSERT_NOT_NULL(pgd);
-    EXPECT_EQ((uintptr_t) pgd & (PAGE_SIZE - 1), 0);
+    EXPECT_EQ((uintptr_t) pgd & (PAGE_SIZE - 1), 0ul);
     EXPECT_TRUE(PagePgtable(virt_to_page(pgd)));
     EXPECT_TRUE(pgd_is_empty(pgd));
 
@@ -138,7 +138,7 @@ KERNEL_TEST(virtmem_map_prot) {
     EXPECT_OK(vm_query_page(pgd, TEST_VA, &info));
     EXPECT_TRUE(info.pi_prot & VM_WRITE);
     EXPECT_TRUE(info.pi_prot & VM_USER);
-    EXPECT_EQ(info.pi_phys_base, 0x1000);
+    EXPECT_EQ(info.pi_phys_base, 0x1000ul);
     EXPECT_EQ(info.pi_sc, 0);
 
     EXPECT_OK(vm_set_prot(pgd, TEST_VA, 2 * SZ_4K, VM_READ));
@@ -146,7 +146,7 @@ KERNEL_TEST(virtmem_map_prot) {
     EXPECT_FALSE(info.pi_prot & VM_WRITE);
     EXPECT_OK(vm_query_page(pgd, TEST_VA + SZ_4K, &info));
     EXPECT_FALSE(info.pi_prot & VM_CACHE_DISABLE);
-    EXPECT_EQ(info.pi_phys_base, 0x2000);
+    EXPECT_EQ(info.pi_phys_base, 0x2000ul);
 
     EXPECT_EQ(vm_set_page_prot(pgd, TEST_VA + 2 * SZ_4K, VM_READ, &sc), -ENOENT);
 
@@ -226,7 +226,7 @@ KERNEL_TEST(virtmem_map_overlap_rollback) {
     EXPECT_EQ(vm_query_page(pgd, TEST_VA + 2 * SZ_4K, &info), -ENOENT);
     EXPECT_EQ(vm_query_page(pgd, TEST_VA + 4 * SZ_4K, &info), -ENOENT);
     EXPECT_OK(vm_query_page(pgd, TEST_VA + 3 * SZ_4K, &info));
-    EXPECT_EQ(info.pi_phys_base, 0x5000);
+    EXPECT_EQ(info.pi_phys_base, 0x5000ul);
 
     EXPECT_OK(vm_unmap(pgd, TEST_VA, 8 * SZ_4K));
     free_pgd(state, pgd);
@@ -257,7 +257,7 @@ KERNEL_TEST(virtmem_remap) {
 
     EXPECT_OK(vm_remap_page(pgd, 0x9000, TEST_VA, VM_READ | VM_WRITE));
     EXPECT_OK(vm_query_page(pgd, TEST_VA, &info));
-    EXPECT_EQ(info.pi_phys_base, 0x9000);
+    EXPECT_EQ(info.pi_phys_base, 0x9000ul);
     EXPECT_TRUE(info.pi_prot & VM_WRITE);
 
     EXPECT_EQ(vm_remap_page(pgd, 0x9000, TEST_VA + SZ_4K, VM_READ), -ENOENT);

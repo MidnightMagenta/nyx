@@ -31,7 +31,7 @@ KERNEL_TEST(bits_align) {
     for (size_t i = 0; i < ARRAY_SIZE(not_pow2); i++) { EXPECT_FALSE(IS_POWER_OF_TWO(not_pow2[i])); }
 
     int arr[7];
-    EXPECT_EQ(ARRAY_SIZE(arr), 7);
+    EXPECT_EQ(ARRAY_SIZE(arr), 7ul);
 }
 
 KERNEL_TEST(bits_ilog2) {
@@ -107,7 +107,22 @@ KERNEL_TEST(bits_bitmap) {
 
 KERNEL_TEST(bits_load_store_le) {
     const unsigned char bytes[16] = {
-            0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0xF0, 0xE0, 0xD0, 0xC0, 0xB0, 0xA0, 0x90, 0x80,
+            0x01,
+            0x02,
+            0x03,
+            0x04,
+            0x05,
+            0x06,
+            0x07,
+            0x08,
+            0xF0,
+            0xE0,
+            0xD0,
+            0xC0,
+            0xB0,
+            0xA0,
+            0x90,
+            0x80,
     };
     unsigned char out[16];
     u16           w[2];
@@ -142,11 +157,11 @@ KERNEL_TEST(bits_load_store_le) {
 KERNEL_TEST(bits_makedev) {
     dev_t dev = makedev(200, 17);
 
-    EXPECT_EQ(major(dev), 200);
-    EXPECT_EQ(minor(dev), 17);
-    EXPECT_EQ(major(makedev(1, MINORMASK)), 1);
+    EXPECT_EQ(major(dev), 200u);
+    EXPECT_EQ(minor(dev), 17u);
+    EXPECT_EQ(major(makedev(1, MINORMASK)), 1u);
     EXPECT_EQ(minor(makedev(1, MINORMASK)), MINORMASK);
-    EXPECT_EQ(minor(makedev(1, MINORMASK + 1)), 0);
+    EXPECT_EQ(minor(makedev(1, MINORMASK + 1)), 0u);
     EXPECT_NE(makedev(1, 3), makedev(3, 1));
 }
 
