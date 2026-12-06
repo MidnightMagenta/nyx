@@ -157,6 +157,8 @@ int vsprintf(char *buf, const char *fmt, va_list args) {
             case '0':
                 flags |= ZEROPAD;
                 goto repeat;
+            default:
+                break;
         }
 
         field_width = -1;
