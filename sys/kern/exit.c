@@ -110,7 +110,10 @@ again:
         }
     }
 
-    if (flags & WAIT_NOHANG) { return NULL; }
+    if (flags & WAIT_NOHANG) {
+        sleep_finish(0);
+        return NULL;
+    }
 
     sleep_finish(1);
     goto again;

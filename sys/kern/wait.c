@@ -31,8 +31,11 @@ void unsleep(struct thread *t) {
         rmwaitqueue(t);
         t->t_wchan = NULL;
         t->t_wmesg = NULL;
-        t->t_state = TS_RUNNABLE;
-        setrunqueue(t->t_cpu, t);
+        if (t == current()) {
+            t->t_state = TS_RUNNING;
+        } else {
+            setrunqueue(t->t_cpu, t);
+        }
     }
 }
 
