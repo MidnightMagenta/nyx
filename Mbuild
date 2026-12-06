@@ -7,6 +7,7 @@ Cross_compile = nyxbuild.get_env_or_cached(mb.file(".cross_compile"), "CROSS_COM
 G_cfg = mbl.rdcfg(".config")
 
 local sys = mb.subproject("sys", mb.abs(mbl.bpath("sys")))
+G_libs = mb.subproject("lib", mb.abs(mbl.bpath("lib")))
 local sbin = mb.subproject("sbin", mb.abs(mbl.bpath("sbin")))
 
 mb.var("sh", "bash")

@@ -1,0 +1,39 @@
+local mbl = require("mbuildlib")
+local objtree = require("objtree")
+local userlib = require("userlib")
+
+local c_srcs = mbl.files({
+	("arch/%s/src/syscall.c"):format(Arch),
+	"src/string/memchr.c",
+	"src/string/memcmp.c",
+	"src/string/memcpy.c",
+	"src/string/memmove.c",
+	"src/string/memset.c",
+	"src/string/strchr.c",
+	"src/string/strcmp.c",
+	"src/string/strlen.c",
+	"src/string/strnlen.c",
+	"src/string/strtox.c",
+	"src/ctype/isdigit.c",
+	"src/ctype/islower.c",
+	"src/ctype/isupper.c",
+	"src/ctype/isxdigit.c",
+	"src/ctype/tolower.c",
+	"src/ctype/toupper.c",
+	"src/stdio/printf.c",
+})
+local asm_srcs = mbl.files({})
+local crt0_srcs = mbl.files({
+	("arch/%s/crt0.S"):format(Arch),
+})
+
+local lib = userlib.new({
+	include = mbl.files({ "include" }),
+})
+local opts = userlib.compile_opts(G_lib_registry, lib, G_lib_opts)
+
+lib:add(objtree.compile("cc", c_srcs, opts))
+lib:add(objtree.compile("as", asm_srcs, opts))
+lib:crt("crt0", { head = objtree.compile("as", crt0_srcs, opts) })
+
+return lib

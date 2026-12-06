@@ -1,0 +1,110 @@
+local mbl = require("mbuildlib")
+local mba = require("mbauxlib")
+local OrderedMap = require("ordered_map")
+local nyxbuild = require("build")
+local userlib = require("userlib")
+
+local toolchain = OrderedMap.new({
+	{ "cc", "${cross_compile}gcc" },
+	{ "ar", "${cross_compile}ar" },
+})
+
+local flags = OrderedMap.new({
+	{
+		"cflags",
+		{
+			"-std=gnu23",
+			"-ffreestanding",
+			"-fno-pic",
+			"-fno-pie",
+			"-fno-stack-protector",
+			"-Wall",
+			"-Wextra",
+			mbl.incl(mb.file("../sys/sys/uapi")),
+			mbl.incl(mb.file(("../sys/arch/%s/include/uapi"):format(Arch))),
+		},
+	},
+	{
+		"asflags",
+		{},
+	},
+	{
+		"arflags",
+		{
+			"rcs",
+		},
+	},
+})
+
+table.insert(flags.cflags, ("-O%s"):format(nyxbuild.cfg_string(G_cfg, "CONFIG_OPT", "2")))
+
+local archinfo = mb.subdir(("arch/%s/info.lua"):format(Arch)) or {}
+
+for k, v in pairs(archinfo.flags or {}) do
+	flags[k] = mba.merge(flags[k] or {}, v)
+end
+
+mb.var("arch", Arch)
+mb.var("cross_compile", Cross_compile)
+mbl.write_vars(toolchain)
+mbl.write_vars(flags)
+
+--======================================
+-- Rules
+--======================================
+
+mb.rule("cc", {
+	command = "$cc $cflags -MD -MF $out.d -c $in -o $out",
+	deps = "gcc",
+	depfile = "$out.d",
+	description = "UCC $in",
+})
+
+mb.rule("as", {
+	command = "$cc -x assembler-with-cpp $cflags $asflags -D__ASSEMBLY__ -MD -MF $out.d -c $in -o $out",
+	deps = "gcc",
+	depfile = "$out.d",
+	description = "UAS $in",
+})
+
+mb.rule("ar", {
+	command = "rm -f $out && $ar $arflags $out $in",
+	description = "UAR $out",
+})
+
+--======================================
+-- Edges
+--======================================
+
+-- dependencies have to come before the libraries depending on them
+local libs = {
+	"ulib",
+}
+
+local registry = userlib.registry()
+
+G_lib_registry = registry
+G_lib_opts = {
+	objdir = mbl.bpath("obj"),
+}
+
+for _, name in ipairs(libs) do
+	local lib = mb.subdir(name)
+	if not lib then
+		error("lib " .. name .. "has not returned a lib descriptor")
+	end
+	if #lib.objs > 0 then
+		lib.archive = mba.single(mb.build({
+			rule = "ar",
+			out = mbl.bpath(("lib%s.a"):format(name)),
+			inputs = lib.objs,
+		}))
+	end
+	userlib.register(registry, name, lib)
+end
+
+-- cleanup globals
+G_lib_registry = nil
+G_lib_opts = nil
+
+return registry

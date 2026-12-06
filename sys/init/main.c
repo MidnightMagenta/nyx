@@ -114,14 +114,11 @@ void __init start_kernel() {
 void __init init_proc(void *arg) {
     (void) arg;
     static const char *init_argv[] = {
-            "first arg",
-            "second arg",
-            "third arg",
+            "/sbin/init",
             NULL,
     };
     static const char *init_envp[] = {
-            "FUN=yay",
-            "SAD=aww",
+            "HOME=/",
             NULL,
     };
 

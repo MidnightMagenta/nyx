@@ -2,6 +2,7 @@ local mbl = require("mbuildlib")
 local mba = require("mbauxlib")
 local OrderedMap = require("ordered_map")
 local nyxbuild = require("build")
+local userlib = require("userlib")
 
 local toolchain = OrderedMap.new({
 	{ "cc", "${cross_compile}gcc" },
@@ -21,6 +22,8 @@ local flags = OrderedMap.new({
 			"-Wextra",
 			mbl.incl(mb.file("../sys/sys/uapi")),
 			mbl.incl(mb.file(("../sys/arch/%s/include/uapi"):format(Arch))),
+			mbl.incl(mb.file("include")),
+			mbl.incl(mb.file(("arch/%s/include"):format(Arch))),
 		},
 	},
 	{
@@ -49,7 +52,6 @@ mb.var("cross_compile", Cross_compile)
 mbl.write_vars(toolchain)
 mbl.write_vars(flags)
 mb.var("ldscript", mb.rel(archinfo.link))
-mb.var("crt0", archinfo.crt0)
 
 --======================================
 -- Rules
@@ -78,21 +80,26 @@ mb.rule("ld", {
 -- Edges
 --======================================
 
+-- libs: libraries from lib/ to link against, see userlib.resolve
 local progs = {
-	"init",
-}
-
-G_sbin_opts = {
-	objdir = mbl.bpath("obj"),
+	{ "init", libs = { "ulib" } },
 }
 
 local bins = {}
 for _, p in ipairs(progs) do
-	local info = mb.subdir(p)
-	bins[p] = mb.build({
+	local name = p[1]
+	local link = userlib.resolve(G_libs, p.libs)
+
+	G_sbin_opts = {
+		objdir = mbl.bpath("obj"),
+		vars = link.cflags ~= "" and { cflags = "$cflags " .. link.cflags } or nil,
+	}
+
+	local info = mb.subdir(name)
+	bins[name] = mb.build({
 		rule = "ld",
-		out = mbl.bpath(p),
-		inputs = { archinfo.crt0, info.objs.y },
+		out = mbl.bpath(name),
+		inputs = { link.head, info.objs.y, link.archives, link.tail },
 		implicit = archinfo.link,
 	})
 end

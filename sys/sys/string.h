@@ -5,7 +5,6 @@
 #include <sys/stdarg.h>
 #include <sys/stddef.h>
 
-// int    memcmp(const void *a, const void *b, size_t num);
 void       *memcpy(void *restrict dest, const void *restrict src, size_t len);
 void       *memset(void *ptr, int v, size_t num);
 void       *memmove(void *dest, const void *src, size_t len);
