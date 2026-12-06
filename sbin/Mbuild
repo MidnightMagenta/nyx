@@ -49,6 +49,7 @@ mb.var("cross_compile", Cross_compile)
 mbl.write_vars(toolchain)
 mbl.write_vars(flags)
 mb.var("ldscript", mb.rel(archinfo.link))
+mb.var("crt0", archinfo.crt0)
 
 --======================================
 -- Rules
@@ -91,7 +92,7 @@ for _, p in ipairs(progs) do
 	bins[p] = mb.build({
 		rule = "ld",
 		out = mbl.bpath(p),
-		inputs = info.objs.y,
+		inputs = { archinfo.crt0, info.objs.y },
 		implicit = archinfo.link,
 	})
 end
