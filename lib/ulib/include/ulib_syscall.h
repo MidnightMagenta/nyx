@@ -22,7 +22,7 @@ int                            sys_dup(int fd);
 int                            sys_fork();
 int                            sys_vfork();
 void __attribute__((noreturn)) sys_exit(int ecode);
-pid_t                          sys_wait(pid_t pid, int *stat_loc);
+pid_t                          sys_waitpid(pid_t pid, int *stat_loc, int flags);
 unsigned long                  sys_mmap(unsigned long addr, unsigned long len, int prot, int flags, int fd, long off);
 int                            sys_munmap(unsigned long addr, unsigned long len);
 int                            sys_execve(const char *path, const char *argv[], const char *envp[]);
