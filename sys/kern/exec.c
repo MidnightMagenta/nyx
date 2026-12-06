@@ -252,6 +252,8 @@ static int execve_common(struct thread     *t,
     struct args    args;
     int            res;
 
+    pr_debug(exec_log, "executing %s\n", path);
+
     bp = kmalloc(sizeof(*bp), M_SLEEPOK);
     if (!bp) { return -ENOMEM; }
     memset(bp, 0, sizeof(*bp));

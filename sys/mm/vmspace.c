@@ -422,6 +422,8 @@ int copyinstr(void *kaddr, const void *uaddr, size_t len, size_t *done) {
     return 0;
 }
 
+DECLARE_SUBSYS_LOG(pgflt_log);
+
 static int vms_write(struct vmspace *vs, virt_addr_t uva, const void *kaddr, size_t len) {
     if (!access_ok((void *) uva, len)) { return -EFAULT; }
 
@@ -441,6 +443,8 @@ static int vms_write(struct vmspace *vs, virt_addr_t uva, const void *kaddr, siz
                     .pf_user   = true,
                     .pf_reason = res ? PGFLT_NOT_PRESENT : PGFLT_PROT_VIOLATION,
             };
+
+            pr_debug(pgflt_log, "vms_write handling user page fault:\n");
 
             if (__handle_user_page_fault(vs, &pfi) != PGFLT_NORMAL) { return -EFAULT; }
 

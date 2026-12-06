@@ -38,10 +38,15 @@ static pgflt_result_t handle_cow_page_fault(struct vmspace         *vms,
     struct page   *old, *new;
     int            res;
 
+    pr_debug(pgflt_log, "    handling COW page fault\n");
+
     old = phys_to_page(pginfo->pi_phys_base);
     if (refcount_get(&old->pg_refcnt) == 1) {
         res = vm_set_page_prot(vms->v_pgd, va, flags, &sc);
         if (res == -ENOENT) { return PGFLT_RETRY; }
+        pr_debug(pgflt_log,
+                 "    page %#lx has only one ref - changing prot without allocating new page\n",
+                 page_to_phys(old));
         return res ? PGFLT_SIGSEGV : PGFLT_NORMAL;
     }
 
@@ -62,6 +67,8 @@ static pgflt_result_t handle_cow_page_fault(struct vmspace         *vms,
     }
 
     vm_put_page(old);
+
+    pr_debug(pgflt_log, "    mapped new page %#lx from old %#lx\n", page_to_phys(new), page_to_phys(old));
     return PGFLT_NORMAL;
 }
 
