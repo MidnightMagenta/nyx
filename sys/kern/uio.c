@@ -37,6 +37,8 @@ int uiomove(void *buf, size_t n, struct uio *uio) {
                     memcpy(cp, iov->iov_base, cnt);
                 }
                 break;
+            default:
+                BUG();
         }
 
         iov->iov_base = (char *) iov->iov_base + cnt;
