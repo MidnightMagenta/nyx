@@ -24,7 +24,7 @@ extern pg_data_t contigmem_pagedata;
 struct {
     phys_addr_t base;
     phys_addr_t top;
-    char       *name;
+    const char *name;
 } zone_descs[MAX_NR_ZONES] __initdata = {
         [ZONE_DMA]    = {0, 16 * MiB, "DMA"},
         [ZONE_DMA32]  = {16 * MiB, 4 * GiB, "DMA32"},

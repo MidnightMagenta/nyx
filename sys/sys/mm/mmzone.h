@@ -2,8 +2,8 @@
 #define _MM_MMZONE_H
 
 #include <asi/page.h>
-#include <sys/mm/mm_types.h>
 #include <sys/list.h>
+#include <sys/mm/mm_types.h>
 #include <sys/stddef.h>
 #include <sys/types.h>
 
@@ -34,7 +34,7 @@ typedef struct zone_s {
     size_t       spanned_pages;
     size_t       present_pages;
 
-    char *name;
+    const char *name;
 } zone_t;
 
 enum zone_type {
