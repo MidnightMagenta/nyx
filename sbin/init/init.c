@@ -10,8 +10,10 @@ void main(int argc, char **argv, char **envp) {
         printf("%s\n", envp[i]);
     }
 
+    if (!sys_fork()) { sys_execve("/sbin/regtest", NULL, NULL); }
+
     while (1) {
-        if (sys_wait(-1, NULL) == -ECHILD) {
+        if (sys_waitpid(-1, NULL, 0) == -ECHILD) {
             while (1) {} // TODO: wait on SIGCHILD prefetably
         }
     }
