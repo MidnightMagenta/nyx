@@ -18,6 +18,13 @@ local toolchain = OrderedMap.new({
 local autoconf_h_path = mbl.bpath("include/autoconf.h")
 local version_h_path = mbl.bpath("include/version.h")
 
+-- uapi headers include each other the way userspace sees them (<nyx/...>, <asi/...>),
+-- searched last so same-named kernel headers wrapping their uapi counterparts win
+local uapi_incl = table.concat({
+	"-idirafter " .. mb.rel(mb.file("sys/uapi")),
+	"-idirafter " .. mb.rel(mb.file(("arch/%s/include/uapi"):format(Arch))),
+}, " ")
+
 local flags = OrderedMap.new({
 	{
 		"cflags",
@@ -39,6 +46,7 @@ local flags = OrderedMap.new({
 			("-include %s"):format(mb.rel(version_h_path)),
 			mbl.incl(mb.file(".")),
 			mbl.incl(mbl.bpath("include")),
+			uapi_incl,
 		},
 	},
 	{
@@ -57,6 +65,7 @@ local flags = OrderedMap.new({
 			"-D__ASSEMBLY__",
 			mbl.incl(mb.file(".")),
 			mbl.incl(mbl.bpath("include")),
+			uapi_incl,
 		},
 	},
 	{

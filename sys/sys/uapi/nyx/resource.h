@@ -1,7 +1,7 @@
 #ifndef _SYS_UAPI_NYX_RESOURCE_H
 #define _SYS_UAPI_NYX_RESOURCE_H
 
-#include <uapi/asi/nyx/types.h>
+#include <asi/nyx/types.h>
 
 typedef __kernel_size_t rlimit_t;
 

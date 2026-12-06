@@ -1,7 +1,7 @@
 #ifndef _SYS_UAPI_UAPI_ELF_H
 #define _SYS_UAPI_UAPI_ELF_H
 
-#include <uapi/asi/nyx/elf_types.h>
+#include <asi/nyx/elf_types.h>
 
 #define EI_MAG0       0
 #define EI_MAG1       1

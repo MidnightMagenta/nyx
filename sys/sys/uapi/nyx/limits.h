@@ -1,7 +1,7 @@
 #ifndef _SYS_UAPI_NYX_LIMITS_H
 #define _SYS_UAPI_NYX_LIMITS_H
 
-#include <sys/uapi/nyx/posix_types.h>
+#include <nyx/posix_types.h>
 
 #define PATH_MAX 4096
 #define NAME_MAX 255
