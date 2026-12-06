@@ -32,20 +32,25 @@ static pgflt_result_t handle_cow_page_fault(struct vmspace         *vms,
                                             struct pgflt_info      *pfi,
                                             struct vm_map_entry    *vme,
                                             const struct vm_pginfo *pginfo) {
-    virt_addr_t    va = PG_ALIGN_DN(pfi->pf_addr);
+    virt_addr_t    va    = PG_ALIGN_DN(pfi->pf_addr);
+    unsigned long  flags = get_vm_flags(vme) | VM_USER;
     vm_sizeclass_t sc;
     struct page   *old, *new;
     int            res;
 
     old = phys_to_page(pginfo->pi_phys_base);
-    if (refcount_get(&old->pg_refcnt) == 1) { return vm_set_page_prot(vms->v_pgd, va, vme->vm_prot, &sc); }
+    if (refcount_get(&old->pg_refcnt) == 1) {
+        res = vm_set_page_prot(vms->v_pgd, va, flags, &sc);
+        if (res == -ENOENT) { return PGFLT_RETRY; }
+        return res ? PGFLT_SIGSEGV : PGFLT_NORMAL;
+    }
 
     new = vm_alloc_page(M_SLEEPOK);
     if (!new) { return PGFLT_OOM; }
 
     memcpy(page_address(new), page_address(old), PAGE_SIZE);
 
-    res = vm_remap_page(vms->v_pgd, page_to_phys(new), va, vme->vm_prot);
+    res = vm_remap_page(vms->v_pgd, page_to_phys(new), va, flags);
     if (res) {
         vm_put_page(new);
         if (res == -ENOENT) {
@@ -167,7 +172,7 @@ pgflt_result_t __handle_user_page_fault(struct vmspace *vs, struct pgflt_info *p
             return handle_file_backed_page_fault(vs, pfi, vma);
         }
     } else if (!res && pfi->pf_reason == PGFLT_PROT_VIOLATION) {
-        if (!(pginfo.pi_prot & VM_WRITE) && vma->vm_prot & VM_WRITE) {
+        if (!(pginfo.pi_prot & VM_WRITE) && vma->vm_prot & PROT_WRITE) {
             return handle_cow_page_fault(vs, pfi, vma, &pginfo);
         }
     } else {
