@@ -57,15 +57,16 @@ local flags = OrderedMap.new({
 	},
 	{
 		"asflags",
-		{},
+		{
+			mbl.incl(mb.file(".")),
+			mbl.incl(mbl.bpath("include")),
+			uapi_incl,
+		},
 	},
 	{
 		"ascppflags",
 		{
 			"-D__ASSEMBLY__",
-			mbl.incl(mb.file(".")),
-			mbl.incl(mbl.bpath("include")),
-			uapi_incl,
 		},
 	},
 	{
@@ -116,14 +117,14 @@ mb.var("ldscript", mb.rel(archinfo.link))
 --======================================
 
 mb.rule("cc", {
-	command = "$cc $cflags $cppflags -MD -MF $out.d -c $in -o $out",
+	command = "$cc $cppflags $cflags -MD -MF $out.d -c $in -o $out",
 	deps = "gcc",
 	depfile = "$out.d",
 	description = "CC $in",
 })
 
 mb.rule("as", {
-	command = "$cc -x assembler-with-cpp $asflags $ascppflags -MD -MF $out.d -c $in -o $out",
+	command = "$cc -x assembler-with-cpp $ascppflags $asflags -MD -MF $out.d -c $in -o $out",
 	deps = "gcc",
 	depfile = "$out.d",
 	description = "AS $in",
@@ -208,6 +209,10 @@ local kernel_vmbin = mb.build({
 })
 
 local prekernel = mb.subdir("prekernel")
+
+if not prekernel then
+	error("prekernel has not returned info")
+end
 
 local kernel_blob = mb.build({
 	rule = "objcopy_blob",

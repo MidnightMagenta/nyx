@@ -9,6 +9,10 @@ end
 
 local pkinfo = mb.subdir(("%s/info.lua"):format(Arch))
 
+if not pkinfo then
+	error("arch has not returned info")
+end
+
 local incl = mbl.incl(mb.file("include"))
 local pkflags = pkinfo.flags or {}
 
