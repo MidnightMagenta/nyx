@@ -21,6 +21,8 @@ G_prekernel_opts = {
 	vars = {
 		cflags = table.concat({ incl, "$cflags", table.unpack(pkflags.cflags or {}) }, " "),
 		asflags = table.concat({ incl, "$asflags", table.unpack(pkflags.asflags or {}) }, " "),
+		cppflags = "$cppflags -D__PREKERNEL__",
+		ascppflags = "$ascppflags -D__PREKERNEL__",
 	},
 }
 

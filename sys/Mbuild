@@ -51,9 +51,7 @@ local flags = OrderedMap.new({
 	},
 	{
 		"cppflags",
-		{
-			"-D__KERNEL__",
-		},
+		{},
 	},
 	{
 		"asflags",
@@ -95,6 +93,14 @@ G_kernel_prerequisites = mbl.files({
 	version_h_path,
 	autoconf_h_path,
 })
+
+G_kernel_opts = {
+	order_only = G_kernel_prerequisites,
+	vars = {
+		cppflags = "$cppflags -D__KERNEL__",
+		ascppflags = "$ascppflags -D__KERNEL__",
+	},
+}
 
 local archinfo = mb.subdir(("arch/%s/info.lua"):format(Arch)) or {}
 
@@ -231,6 +237,7 @@ local image = mb.build({
 
 -- cleanup globals
 G_kernel_prerequisites = nil
+G_kernel_opts = nil
 
 return {
 	vmnyx = kernel_vmbin,

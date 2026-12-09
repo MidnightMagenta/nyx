@@ -20,12 +20,10 @@ local c_srcs = mbl.files({
 })
 
 local subdir_into = sdirt.new()
-subdir_into:add(
-	mbl.compile("cc", c_srcs, {
-		order_only = G_kernel_prerequisites,
-		vars = { cppflags = "$cppflags -D__TESTING__" },
-	}),
-	G_cfg:get("CONFIG_KERNEL_TESTS", "n")
-)
+
+local tests_opts = G_kernel_opts
+tests_opts.vars.cppflags = tests_opts.vars.cppflags .. " -D__TESTING__"
+
+subdir_into:add(mbl.compile("cc", c_srcs, tests_opts), G_cfg:get("CONFIG_KERNEL_TESTS", "n"))
 
 return subdir_into

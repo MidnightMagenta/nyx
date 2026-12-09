@@ -33,7 +33,7 @@ local asm_srcs = mbl.files({
 })
 
 local subdir_into = sdirt.new()
-subdir_into:add(mbl.compile("cc", c_srcs, { order_only = G_kernel_prerequisites }))
-subdir_into:add(mbl.compile("as", asm_srcs, { order_only = G_kernel_prerequisites }))
+subdir_into:add(mbl.compile("cc", c_srcs, G_kernel_opts))
+subdir_into:add(mbl.compile("as", asm_srcs, G_kernel_opts))
 
 return subdir_into
