@@ -1,10 +1,10 @@
+#include <sys/linkage.h>
+#include <sys/minmax.h>
 #include <sys/mm/address.h>
 #include <sys/mm/kmalloc.h>
 #include <sys/mm/mm_types.h>
 #include <sys/mm/physmem.h>
 #include <sys/mm/slab.h>
-#include <sys/linkage.h>
-#include <sys/minmax.h>
 #include <sys/string.h>
 
 #include <asi/bitops.h>
@@ -37,6 +37,7 @@ void *kmalloc(unsigned long size, int flags) {
     if (idx >= KMALLOC_NUM_SIZES) {
         struct page *pg = pm_alloc_pages(flags, order - ilog2((unsigned long) PAGE_SIZE));
         if (!pg) { return NULL; }
+        page_ref(pg);
         SetPageKmalloc(pg);
         return page_address(pg);
     }
@@ -52,6 +53,7 @@ void kfree(void *addr) {
 
     if (PageKmalloc(pg)) {
         ClearPageKmalloc(pg);
+        page_unref(pg);
         __pm_free_pages(pg, pg->pg_head_order);
         return;
     }
