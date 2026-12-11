@@ -177,6 +177,7 @@ void __pm_free_pages(struct page *page, unsigned long order) {
     BUG_ON(!page);
     BUG_ON(refcount_get(&page->pg_refcnt));
     BUG_ON(!PageHead(page));
+    BUG_ON((unsigned long) page->pg_head_order != order);
     ClearPageHead(page);
     __pm_add_free_page(page, order);
 }
