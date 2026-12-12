@@ -12,7 +12,7 @@ All system calls return a -ERRNO if an error occurs. Zero or positive return val
 | SYS_fork    | 5      | N/A             | N/A      | N/A   | N/A   | N/A   | N/A   | `0` in the child process, pid of the child in the parent process       |
 | SYS_vfork   | 6      | N/A             | N/A      | N/A   | N/A   | N/A   | N/A   | `0` in the child process, pid of the child in the parent process       |
 | SYS_exit    | 7      | ecode           | N/A      | N/A   | N/A   | N/A   | N/A   | does not return                                                        |
-| SYS_waitpid | 8      | pid             | stat_loc | N/A   | N/A   | N/A   | N/A   | pid of the reaped child process                                        |
+| SYS_waitpid | 8      | pid             | stat_loc | flags | N/A   | N/A   | N/A   | pid of the reaped child process                                        |
 | SYS_mmap    | 9      | addr            | len      | prot  | flags | fd    | off   | the address to which the mapping was created. Zero can signify failure |
 | SYS_munmap  | 10     | addr            | len      | N/A   | N/A   | N/A   | N/A   | N/A                                                                    |
 | SYS_execve  | 11     | executable path | argv     | envp  | N/A   | N/A   | n/A   | does not return on success                                             |
