@@ -105,7 +105,7 @@ void __used __noreturn sys_exit(int ecode) {
 }
 
 pid_t sys_waitpid(pid_t pid, int *stat_loc, int flags) {
-    return syscall3(SYS_wait, (sysarg_t) pid, (sysarg_t) stat_loc, (sysarg_t) flags);
+    return syscall3(SYS_waitpid, (sysarg_t) pid, (sysarg_t) stat_loc, (sysarg_t) flags);
 }
 
 unsigned long __used sys_mmap(unsigned long addr, unsigned long len, int prot, int flags, int fd, long off) {

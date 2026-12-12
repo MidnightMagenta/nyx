@@ -25,7 +25,7 @@ DECLARE_SYSCALL(sys_dup);
 DECLARE_SYSCALL(sys_fork);
 DECLARE_SYSCALL(sys_vfork);
 DECLARE_SYSCALL(sys_exit);
-DECLARE_SYSCALL(sys_wait3);
+DECLARE_SYSCALL(sys_waitpid);
 DECLARE_SYSCALL(sys_mmap);
 DECLARE_SYSCALL(sys_munmap);
 DECLARE_SYSCALL(sys_execve);

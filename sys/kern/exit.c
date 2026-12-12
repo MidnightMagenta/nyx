@@ -84,7 +84,7 @@ void exit_tail(struct thread *t) {
     wakeup(&deadqueue);
 }
 
-int sys_wait3(struct thread *t, struct syscall_args *args, register_t *retval) {
+int sys_waitpid(struct thread *t, struct syscall_args *args, register_t *retval) {
     int flags = 0;
 
     if (args->arg3 & WAIT_NOHANG) { flags |= WAIT_NOHANG; }
