@@ -6,6 +6,9 @@ BUILD     ?= build
 PYTHON    ?= python3
 NINJA     ?= ninja
 NINJAARGS ?=
+DOXYGEN   ?= doxygen
+SPHINX    ?= $(PYTHON) -m sphinx
+DOCS_DIR  ?= $(BUILD)/docs
 
 MBUILD_DIR := tools/mbuild
 MBUILD     := $(MBUILD_DIR)/mbuild
@@ -23,7 +26,7 @@ $(error BUILD must not be the source directory)
 endif
 
 .PHONY: all build mbuild config menuconfig clean distclean check-arch FORCE $(NINJA_TARGETS) \
-	ninjaclean compdb
+	ninjaclean compdb docs
 
 all: build
 
@@ -70,6 +73,20 @@ build: $(BUILD)/build.ninja
 
 $(NINJA_TARGETS): $(BUILD)/build.ninja
 	$(NINJA) -C $(BUILD) $(NINJAARGS) $@
+
+# --------------------------------
+# documentation
+# --------------------------------
+
+# Doxygen parses the C sources into XML, which Sphinx (through Breathe) turns
+# into a Read the Docs style site together with the Markdown pages in docs/.
+# Settings from docs/Doxyfile are kept, only the output directory is overridden.
+docs:
+	@mkdir -p $(DOCS_DIR)/doxygen
+	{ cat docs/Doxyfile; echo "OUTPUT_DIRECTORY = $(abspath $(DOCS_DIR))/doxygen"; } | $(DOXYGEN) -
+	NYX_DOXYGEN_XML=$(abspath $(DOCS_DIR))/doxygen/xml \
+		$(SPHINX) -q -b html -d $(DOCS_DIR)/doctrees docs $(DOCS_DIR)/html
+	@echo "documentation written to $(DOCS_DIR)/html/index.html"
 
 # --------------------------------
 # cleanup
