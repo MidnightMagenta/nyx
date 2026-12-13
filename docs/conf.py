@@ -35,6 +35,13 @@ breathe_default_project = "nyx"
 breathe_domain_by_extension = {"h": "c", "c": "c", "S": "c"}
 breathe_default_members = ("members", "undoc-members")
 
+# Attribute macros from sys/sys/compiler.h, so the C/C++ declaration parsers
+# accept declarations that use them.
+_ATTR_MACROS = ["__packed", "__noreturn", "__visible", "__unused", "__weak"]
+_ATTR_PARAM_MACROS = ["__align", "__section", "__weak_alias"]
+c_id_attributes = cpp_id_attributes = _ATTR_MACROS
+c_paren_attributes = cpp_paren_attributes = _ATTR_PARAM_MACROS
+
 # --------------------------------
 # HTML output
 # --------------------------------
