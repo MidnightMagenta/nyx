@@ -1,5 +1,5 @@
-#ifndef _MB2_H
-#define _MB2_H
+#ifndef _PREKERNEL_MULTIBOOT2_H
+#define _PREKERNEL_MULTIBOOT2_H
 
 #define MB2_HEADER_MAGIC     0xe85250d6
 #define MB2_BOOTLOADER_MAGIC 0x36d76289
@@ -17,6 +17,14 @@
 #define MB2_HEADER_TAG_ENTRY_ADDRESS_EFI32 8
 #define MB2_HEADER_TAG_ENTRY_ADDRESS_EFI64 9
 #define MB2_HEADER_TAG_RELOCATABLE         10
+
+// header tag flags
+#define MB2_HEADER_TAG_OPTIONAL 1
+
+// relocatable header tag load preferences
+#define MB2_LOAD_PREFERENCE_NONE    0
+#define MB2_LOAD_PREFERENCE_LOWEST  1
+#define MB2_LOAD_PREFERENCE_HIGHEST 2
 
 // mutliboot tag defines
 #define MB2_TAG_END             0
@@ -63,6 +71,11 @@ struct mb2_color {
     unsigned char red;
     unsigned char green;
     unsigned char blue;
+} __packed;
+
+struct mb2_info {
+    unsigned int total_size;
+    unsigned int reserved;
 } __packed;
 
 struct mb2_tag {

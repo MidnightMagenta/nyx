@@ -232,7 +232,7 @@ local image = mb.build({
 	out = mbl.bpath("image"),
 	inputs = { prekernel.objs, kernel_blob },
 	implicit = prekernel.link,
-	vars = { ldscript = mb.rel(prekernel.link) },
+	vars = { ldscript = mb.rel(prekernel.link), ldflags = prekernel.ldflags },
 })
 
 -- cleanup globals

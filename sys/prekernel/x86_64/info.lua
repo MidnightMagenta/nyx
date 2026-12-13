@@ -1,11 +1,11 @@
 local mbl = require("mbuildlib")
 
-local ldscript = mbl.bpath("prekernel/boot_link.lds")
+local ldscript = mbl.bpath("prekernel/prekernel.lds")
 
 mb.build({
 	rule = "gen_ld_script",
 	out = ldscript,
-	inputs = mb.file("boot_link.ld"),
+	inputs = mb.file("prekernel.ld"),
 	implicit = mbl.bpath("include/autoconf.h"),
 })
 
@@ -13,6 +13,8 @@ local pkinfo = {
 	flags = {
 		cflags = {
 			"-mgeneral-regs-only",
+			-- overrides the kernel's -mcmodel=kernel, which can't be used for PIC
+			"-mcmodel=small",
 		},
 		asflags = {},
 	},

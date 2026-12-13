@@ -1,6 +1,7 @@
 #include <sys/kernel.h>
 #include <sys/linkage.h>
 #include <sys/minmax.h>
+#include <sys/panic.h>
 #include <sys/printk.h>
 #include <sys/string.h>
 #include <sys/types.h>
@@ -16,12 +17,14 @@
 struct mmap_map mmap_map;
 
 static const char *__mmap_type_strtab[] = {
-        [MMAP_TYPE_RAM]          = "available",
-        [MMAP_TYPE_BOOT_RECLAIM] = "boot reclaimable",
-        [MMAP_TYPE_ACPI_RECLAIM] = "acpi reclaimable",
-        [MMAP_TYPE_ACPI_NVS]     = "nvs",
-        [MMAP_TYPE_RESERVED]     = "reserved",
-        [MMAP_TYPE_BAD]          = "unusable",
+        [MMAP_TYPE_INVALID]       = "invalid",
+        [MMAP_TYPE_RAM]           = "available",
+        [MMAP_TYPE_BOOT_RECLAIM]  = "boot reclaimable",
+        [MMAP_TYPE_BOOT_RESERVED] = "boot reserved",
+        [MMAP_TYPE_ACPI_RECLAIM]  = "acpi reclaimable",
+        [MMAP_TYPE_ACPI_NVS]      = "nvs",
+        [MMAP_TYPE_RESERVED]      = "reserved",
+        [MMAP_TYPE_BAD]           = "unusable",
 };
 
 static __init const char *mmap_type_string(mmap_type_t type) {
@@ -195,7 +198,16 @@ pfn_t mmap_get_lowest_pfn() {
 }
 
 void __init mmap_setup_map() {
-    memcpy(&mmap_map, &bootparams->mem_map, sizeof(struct mmap_map));
+    const struct mmap_entry *bp_map = (const struct mmap_entry *) bootparams->mmap_addr;
+
+    if (bootparams->mmap_nr_entries > ARRAY_SIZE(mmap_map.map)) {
+        early_panic("bootloader memory map has too many entries (%lu, max %lu)",
+                    bootparams->mmap_nr_entries,
+                    ARRAY_SIZE(mmap_map.map));
+    }
+
+    memcpy(mmap_map.map, bp_map, bootparams->mmap_nr_entries * sizeof(struct mmap_entry));
+    mmap_map.nr_entries = bootparams->mmap_nr_entries;
     printk(pr_fmt("bootloader provided memory map:\n"));
     mmap_print_map();
     mmap_add_region(bootparams->initramfs_base,

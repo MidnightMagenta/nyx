@@ -1,7 +1,9 @@
 local mbl = require("mbuildlib")
 local sdirt = require("sdirtable")
 
-local c_srcs = mbl.files({})
+local c_srcs = mbl.files({
+	"multiboot2.c",
+})
 local asm_srcs = mbl.files({})
 
 local subdir_info = sdirt.new()

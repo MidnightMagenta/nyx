@@ -2,7 +2,12 @@ local mbl = require("mbuildlib")
 local sdirt = require("sdirtable")
 
 local c_srcs = mbl.files({
-	"boot_utils.c",
+	"lib.c",
+	"printf.c",
+	"mem.c",
+	"kernel.c",
+	"reloc.c",
+	"main.c",
 })
 local asm_srcs = mbl.files({})
 
