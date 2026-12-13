@@ -1,6 +1,6 @@
-# NyxOS documentation
+# Nyx documentation
 
-This documentation covers building the project, the kernel's userspace interface, and the design of its individual components.
+This documentation covers building the [Nyx project](https://github.com/MidnightMagenta/nyx), the kernel's userspace interface, and the design of its individual components.
 
 New pages must be added to one of the tables of contents below.
 
