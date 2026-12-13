@@ -11,7 +11,7 @@ local c_srcs = mbl.files({
 	"vmspace.c",
 })
 
-local subdir_into = sdirt.new()
-subdir_into:add(mbl.compile("cc", c_srcs, G_kernel_opts))
+local subdir_info = sdirt.new()
+subdir_info:add(mbl.compile("cc", c_srcs, G_kernel_opts))
 
-return subdir_into
+return subdir_info

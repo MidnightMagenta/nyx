@@ -19,11 +19,11 @@ local c_srcs = mbl.files({
 	"cpio.c",
 })
 
-local subdir_into = sdirt.new()
+local subdir_info = sdirt.new()
 
 local tests_opts = G_kernel_opts
 tests_opts.vars.cppflags = tests_opts.vars.cppflags .. " -D__TESTING__"
 
-subdir_into:add(mbl.compile("cc", c_srcs, tests_opts), G_cfg:get("CONFIG_KERNEL_TESTS", "n"))
+subdir_info:add(mbl.compile("cc", c_srcs, tests_opts), G_cfg:get("CONFIG_KERNEL_TESTS", "n"))
 
-return subdir_into
+return subdir_info

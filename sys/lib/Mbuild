@@ -6,8 +6,8 @@ local subdirs = {
 	"string",
 }
 
-local subdir_into = sdirt.new()
+local subdir_info = sdirt.new()
 
-subdir_into = sdirt.merge(subdir_into, sdirt.collect(subdirs))
+subdir_info = sdirt.merge(subdir_info, sdirt.collect(subdirs))
 
-return subdir_into
+return subdir_info

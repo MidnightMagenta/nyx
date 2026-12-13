@@ -16,7 +16,7 @@ Effective signature:
 
 This function stops the CPU. It is used early on in prekernel code to "panic", when `prekernel_panic()` is not yet available.
 
-# `prekernel_arch_pgtable_create()`
+## `prekernel_arch_pgtable_create()`
 
 Signature:
 
@@ -38,7 +38,7 @@ Signature:
 
 `void prekernel_arch_console_init();`
 
-This function initializes the early output device for prekernel logging. This log is not preserved for the kernel. It may not be 'reprinted' afterward. After a call to this function prekernel logging utilities may be used.
+This function initializes the early output device for prekernel logging. This log is not preserved for the kernel. It may not be 'reprinted' afterward. After a call to this function, prekernel logging utilities may be used.
 
 ## `prekernel_arch_putc()`
 

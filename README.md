@@ -17,12 +17,12 @@ Nyx is a monolithic kernel written (mostly) in C, currently supporting x86_64, a
 
 You may run the commands below to run the kernel in QEMU.
 You will need a gcc 16.0.0 or later cross compiler for the x86_64-elf target triplet to complete the instructions below. For instructions on obtaining such a compiler, please see the [OSDev Wiki Article](https://wiki.osdev.org/GCC_Cross-Compiler).
-Additionally you will need a host compiler (ideally gcc), Make and Ninja installed, as well as Python 3 for `kconfiglib`, and bash for several pre/post build scripts.
+Additionally, you will need a host compiler (ideally gcc), Make and Ninja installed, as well as Python 3 for `kconfiglib`, and bash for several pre/post build scripts.
 To run the kernel in QEMU, you must also have qemu-system installed.
 
 ```sh
 git clone https://github.com/MidnightMagenta/nyx.git && cd nyx
-make ARCH="x86_64" CROSS_COMPILE="x86_64-elf-" CONFIG="basic_x86_64.default" defconfig
+make ARCH="x86_64" CROSS_COMPILE="x86_64-elf-" CONFIGURATION="basic_x86_64.default" defconfig
 make ARCH="x86_64" CROSS_COMPILE="x86_64-elf-"
 ./dbg run
 ```
@@ -47,10 +47,10 @@ The docs will be generated into `build/docs`.
 
 ## Roadmap
 
-The far future goal for this kernel is implementing enough userspace that one could reasonably develop Nyx on an OS built on top of Nyx.
+The far-future goal for this kernel is implementing enough userspace that one could reasonably develop Nyx on an OS built on top of Nyx.
 This goal requires the implementation of several features, such as persistent storage, networking, some sort of graphical output (not necessarily full GPU support though), and so on.
 
-The near future roadmap is detailed below (updated 2026-12-13)
+The near-future roadmap is detailed below (updated 2026-12-13):
 
 (`-` = not started, `~` = doing, `✓` = done)
 
@@ -58,13 +58,8 @@ The near future roadmap is detailed below (updated 2026-12-13)
 | ------------------------------------------ | ------ | --------------- |
 | SMP                                        | -      |                 |
 | persistent storage / block devices         | -      |                 |
-| persistent storage filesystems (e.g. ext2) | -      |
+| persistent storage filesystems (e.g. ext2) | -      |                 |
 | KASLR and compressed kernels               | -      |                 |
-
-- \[-\] SMP
-- \[-\] persistent storage/block device handling
-- \[-\] persistent storage filesystems (e.g. ext2)
-- \[-\] KASLR and compressed kernels
 
 ## License
 

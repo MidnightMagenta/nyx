@@ -1,6 +1,6 @@
 # NyxOS documentation
 
-This documentation covers building the project, the kernel's userspace interface, and the design of it's individual components.
+This documentation covers building the project, the kernel's userspace interface, and the design of its individual components.
 
 New pages must be added to one of the tables of contents below.
 

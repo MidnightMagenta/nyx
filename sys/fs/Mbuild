@@ -18,8 +18,8 @@ local c_srcs = mbl.files({
 	"vfs.c",
 })
 
-local subdir_into = sdirt.new()
-subdir_into:add(mbl.compile("cc", c_srcs, G_kernel_opts))
-subdir_into = sdirt.merge(subdir_into, sdirt.collect(subdirs))
+local subdir_info = sdirt.new()
+subdir_info:add(mbl.compile("cc", c_srcs, G_kernel_opts))
+subdir_info = sdirt.merge(subdir_info, sdirt.collect(subdirs))
 
-return subdir_into
+return subdir_info
