@@ -31,7 +31,9 @@ For detailed information, see [build instructions](docs/building.md).
 
 ## Documentation
 
-The documentation may be obtained by running `make docs`.
+The documentation is available at nyx-os.org.
+
+Alternatively the latest documentation may be obtained by running `make docs`.
 
 The following dependencies must be installed:
 
