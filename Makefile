@@ -78,9 +78,6 @@ $(NINJA_TARGETS): $(BUILD)/build.ninja
 # documentation
 # --------------------------------
 
-# Doxygen parses the C sources into XML, which Sphinx (through Breathe) turns
-# into a Read the Docs style site together with the Markdown pages in docs/.
-# Settings from docs/Doxyfile are kept, only the output directory is overridden.
 docs:
 	@mkdir -p $(DOCS_DIR)/doxygen
 	{ cat docs/Doxyfile; echo "OUTPUT_DIRECTORY = $(abspath $(DOCS_DIR))/doxygen"; } | $(DOXYGEN) -
