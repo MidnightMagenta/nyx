@@ -83,6 +83,7 @@ mb.rule("ld", {
 -- libs: libraries from lib/ to link against, see userlib.resolve
 local progs = {
 	{ "init", libs = { "ulib" } },
+	{ "regtest", libs = { "ulib" } },
 }
 
 local bins = {}

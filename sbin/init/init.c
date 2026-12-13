@@ -17,4 +17,6 @@ void main(int argc, char **argv, char **envp) {
             while (1) {} // TODO: wait on SIGCHILD prefetably
         }
     }
+
+    while (1) {}
 }
