@@ -15,6 +15,7 @@ building
 :caption: Kernel
 :maxdepth: 2
 
+kernel/logging
 kernel/syscall
 ```
 
