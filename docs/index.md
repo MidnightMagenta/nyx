@@ -20,6 +20,12 @@ kernel/syscall
 ```
 
 ```{toctree}
+:caption: Kernel utilities library
+:maxdepth: 2
+libkern/basic_utils
+```
+
+```{toctree}
 :caption: Prekernel
 :maxdepth: 2
 
@@ -40,4 +46,11 @@ Library <prekernel/lib>
 :maxdepth: 2
 
 x86 system call ABI <arch/x86/syscall>
+```
+
+```{toctree}
+:caption: Reference
+:maxdepth: 2
+
+Other symbols <generated/symbols>
 ```
