@@ -19,7 +19,7 @@ local c_srcs = mbl.files({
 	"proc0.c",
 	"refcount.c",
 	"sched.c",
-	"subsys_log_generic.c",
+	"subsys_log.c",
 	"syscall.c",
 	"tick.c",
 	"uio.c",
