@@ -58,6 +58,7 @@ The near-future roadmap is detailed below (updated 2026-12-13):
 
 | feature                                    | status | completion date |
 | ------------------------------------------ | ------ | --------------- |
+| Document existing kernel code              | ~      |                 |
 | SMP                                        | -      |                 |
 | persistent storage / block devices         | -      |                 |
 | persistent storage filesystems (e.g. ext2) | -      |                 |
