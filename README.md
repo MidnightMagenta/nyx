@@ -16,7 +16,7 @@ Nyx is a monolithic kernel written (mostly) in C, currently supporting x86_64, a
 ## Getting started
 
 You may run the commands below to run the kernel in QEMU.
-You will need a gcc 16.0.0 or later cross compiler for the x86_64-elf target triplet to complete the instructions below. For instructions on obtaining such a compiler, please see the [OSDev Wiki Article](https://wiki.osdev.org/GCC_Cross-Compiler).
+You will need a gcc 15 or later cross compiler for the x86_64-elf target triplet to complete the instructions below. For instructions on obtaining such a compiler, please see the [OSDev Wiki Article](https://wiki.osdev.org/GCC_Cross-Compiler).
 Additionally, you will need a host compiler (ideally gcc), Make and Ninja installed, as well as Python 3 for `kconfiglib`, and bash for several pre/post build scripts.
 To run the kernel in QEMU, you must also have qemu-system installed.
 
