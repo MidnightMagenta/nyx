@@ -266,29 +266,6 @@ def _generate_symbols_page(app):
             f.write(text)
 
 
-def _render_internal_docs():
-    """Make Breathe render @internal documentation.
-
-    Breathe parses Doxygen's <internal> elements (emitted with
-    INTERNAL_DOCS = YES) but has no visitor for them, so their contents
-    are silently dropped. Render them as their plain children.
-    """
-    from breathe.renderer.sphinxrenderer import SphinxRenderer
-
-    def visit_docinternal(self, node):
-        return self.render_iterable(node.content_)
-
-    for node_type in (
-        "docinternal",
-        "docinternals1",
-        "docinternals2",
-        "docinternals3",
-        "docinternals4",
-    ):
-        SphinxRenderer.methods.setdefault(node_type, visit_docinternal)
-
-
 def setup(app):
-    _render_internal_docs()
     app.connect("builder-inited", _generate_symbols_page)
     app.connect("source-read", _convert_admonitions)
